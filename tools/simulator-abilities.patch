@@ -1,0 +1,19 @@
+--- a/src/runtime.cpp
++++ b/src/runtime.cpp
+@@ -5618,6 +5618,16 @@
+         }
+     }
+ 
++    // Test-only scripted click and squeeze sequence on a Quest-style profile.
++    static int exerciseFrame=0;
++    int n=exerciseFrame++;
++    rt::g_leftController.thumbstickPressed=n>=2 && n<6;
++    rt::g_rightController.thumbstickPressed=n>=3 && n<7;
++    rt::g_leftController.gripPressed=n>=8 && n<13;
++    rt::g_leftController.gripValue=rt::g_leftController.gripPressed?1.f:0.f;
++    rt::g_rightController.gripPressed=n>=10 && n<21;
++    rt::g_rightController.gripValue=rt::g_rightController.gripPressed?1.f:0.f;
++    rt::g_rightController.thumbstick={0.f,n>=24 && n<27 ? 1.f:n>=28 ? -1.f:0.f};
+     timing.commandApplyMs = GetTickCount64() - commandApplyStart;
+     timing.Mark(4);
+     PollUiPointerCommand();

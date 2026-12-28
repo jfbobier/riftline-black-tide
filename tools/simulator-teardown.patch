@@ -1,0 +1,25 @@
+diff --git a/src/runtime.cpp b/src/runtime.cpp
+index 786fc6d..4f6c083 100644
+--- a/src/runtime.cpp
++++ b/src/runtime.cpp
+@@ -3689,6 +3689,20 @@ static XrResult XRAPI_PTR xrDestroyInstance_runtime(XrInstance instance) {
+         if (rt::g_session.handle != XR_NULL_HANDLE) {
+             xrDestroySession_runtime(rt::g_session.handle);
+         }
++        // Release the preview's device references before DLL_PROCESS_DETACH.
++        auto& preview = rt::g_session;
++        preview.previewSwapchain.Reset();
++        preview.blitVS.Reset();
++        preview.blitPS.Reset();
++        preview.quadVS.Reset();
++        preview.quadCB.Reset();
++        preview.samplerState.Reset();
++        preview.noCullRS.Reset();
++        preview.anaglyphRedBS.Reset();
++        preview.anaglyphCyanBS.Reset();
++        preview.layerBlendStates.clear();
++        for (auto& entry : preview.blitTempCache) entry = {};
++        for (auto& entry : preview.quadTempCache) entry = {};
+         rt::g_instance = {};
+         rt::g_actionSets.clear();
+         rt::g_attachedActionSets.clear();

@@ -1,0 +1,11 @@
+--- a/src/runtime.cpp
++++ b/src/runtime.cpp
+@@ -5613,6 +5613,8 @@
+             if (ctrlCmd.buttonA >= 0) {
+                 ctrl.primaryPressed = (ctrlCmd.buttonA != 0);
+             }
++            rt::g_leftController.thumbstick = {0.f,1.f};
++            rt::g_rightController.thumbstick = {1.f,0.f};
+             mcp::WriteCommandAck("controller_pose", true);
+         }
+     }
