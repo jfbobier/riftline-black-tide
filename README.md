@@ -1,6 +1,8 @@
 # Riftline Black Tide · Street Level
 
-[Earlier Windows build (v0.2.0)](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip) · **[Watch on YouTube](https://youtu.be/u6DBoWiZygs)** · [Download gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
+**[Download Black Tide for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Street-Level-Windows-x64.zip)** · [v0.3.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.3.0) · [Screenshot gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Street-Level.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
+
+[Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
 [Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
 
