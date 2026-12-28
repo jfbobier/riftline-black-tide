@@ -1,4 +1,6 @@
-# Riftline Engine · Black Tide
+# Riftline Black Tide · Kinetics
+
+**[Download for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip)** · [Watch 42 seconds of gameplay](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
 [Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
 
@@ -10,7 +12,7 @@ Shoot into the wall behind a patrol, step sideways and recall the rounds through
 
 The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
-**Kinetics development build.** Extract the complete Windows package before starting a launcher. If you have the source alone, run `build.cmd` from the repository root. The [earlier public release](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.1.0) predates this engine split.
+Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
 ## Three field contracts
 
