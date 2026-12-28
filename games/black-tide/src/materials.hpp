@@ -14,8 +14,8 @@ struct BitmapLibrary {
     ~BitmapLibrary(){Gdiplus::GdiplusShutdown(token);}
 };
 struct Materials {
-    ComPtr<ID3D11ShaderResourceView> maps[3];
-    void load(ID3D11Device*d,ID3D11DeviceContext*c){
+    ComPtr<gpu::ShaderResourceView> maps[3];
+    void load(gpu::Device*d,gpu::DeviceContext*c){
         BitmapLibrary images;
         const char *scans[]={"metal_plate_02","concrete_wall_008","brushed_concrete"};
         const char *suffix[]={"_diff_2k.jpg","_nor_dx_2k.jpg","_arm_1k.jpg"};
@@ -27,7 +27,7 @@ struct Materials {
             desc.MipLevels=k==2?11:12;desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
             desc.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
             if(k!=2)desc.MiscFlags=D3D11_RESOURCE_MISC_GENERATE_MIPS;
-            ComPtr<ID3D11Texture2D> texture;
+            ComPtr<gpu::Texture2D> texture;
             HR(d->CreateTexture2D(&desc,nullptr,&texture));
             for(UINT i=0;i<3;i++){
                 fs::path file=root/"assets"/(string(scans[i])+suffix[k]);

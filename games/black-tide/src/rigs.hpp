@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "packet_gpu.hpp"
 #include "materials.hpp"
 #include "game.hpp"
 #include "mesh.hpp"
@@ -29,7 +30,7 @@ struct Clip {
         return mix(data[a*bones+j].frame(),data[b*bones+j].frame(),t-a);
     }
 };
-struct Geometry {ComPtr<ID3D11Buffer> vertices,indices;vector<Span> spans;vector<Clip> clips;};
+struct Geometry {rift::Bounds joints[24];ComPtr<gpu::Buffer> vertices,indices;vector<Span> spans;vector<Clip> clips;};
 struct Instance {Model model;Palette pose;};
 inline float cycle(const Game&g){return sat(g.flash/(g.equipped==Prism?.026f:.062f));}
 inline Frame hand(const Game&g){
@@ -39,7 +40,7 @@ inline Frame hand(const Game&g){
     return g.player.gun.at({-.185f*bash,-.10f*lift+.071f*bash,.019f*kick-.237f*bash}).rotateZ(-.43f*lift+1.42f*bash+spin)
         .rotateX(-.46f*lift+(g.equipped==Warden?.074f:.028f)*kick);
 }
-inline void loadMap(ID3D11Device*d,ID3D11DeviceContext*c,const fs::path&file,ComPtr<ID3D11ShaderResourceView>&map){
+inline void loadMap(gpu::Device*d,gpu::DeviceContext*c,const fs::path&file,ComPtr<gpu::ShaderResourceView>&map){
     Gdiplus::Bitmap bmp(file.c_str(),FALSE);
     UINT w=bmp.GetWidth(),h=bmp.GetHeight();
     if(!w||!h||w>4096||h>4096)throw std::runtime_error("Check model texture "+file.filename().string());
@@ -47,7 +48,7 @@ inline void loadMap(ID3D11Device*d,ID3D11DeviceContext*c,const fs::path&file,Com
     desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
     desc.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
     desc.MiscFlags=D3D11_RESOURCE_MISC_GENERATE_MIPS;
-    ComPtr<ID3D11Texture2D> texture;
+    ComPtr<gpu::Texture2D> texture;
     HR(d->CreateTexture2D(&desc,nullptr,&texture));
     Gdiplus::Rect box(0,0,w,h);Gdiplus::BitmapData bits{};
     if(bmp.LockBits(&box,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&bits)!=Gdiplus::Ok)
@@ -57,13 +58,13 @@ inline void loadMap(ID3D11Device*d,ID3D11DeviceContext*c,const fs::path&file,Com
 }
 struct Set {
     Geometry meshes[Count];
-    ComPtr<ID3D11ShaderResourceView> materials[12][2];
-    ComPtr<ID3D11VertexShader> vs;
-    ComPtr<ID3D11PixelShader> ps;
-    ComPtr<ID3D11Buffer> constants;
-    ComPtr<ID3D11InputLayout> layout;
+    ComPtr<gpu::ShaderResourceView> materials[12][2];
+    ComPtr<gpu::VertexShader> vs;
+    ComPtr<gpu::PixelShader> ps;
+    ComPtr<gpu::Buffer> constants;
+    ComPtr<gpu::InputLayout> layout;
     vector<Instance> actors,weapons;
-    void setup(ID3D11Device*d,ID3D11DeviceContext*c,ID3DBlob*v,ID3DBlob*p){
+    void setup(gpu::Device*d,gpu::DeviceContext*c,ID3DBlob*v,ID3DBlob*p){
         HR(d->CreateVertexShader(v->GetBufferPointer(),v->GetBufferSize(),nullptr,&vs));
         HR(d->CreatePixelShader(p->GetBufferPointer(),p->GetBufferSize(),nullptr,&ps));
         D3D11_INPUT_ELEMENT_DESC format[]={
@@ -88,8 +89,15 @@ struct Set {
         for(auto &g:meshes){
             UINT nv=number(),ni=number(),ng=number(),nc=number();
             if(!nv||nv>500000||!ni||ni>3000000||!ng||ng>64||nc>32||nc<(model<2?5u:1u))bad();
-            auto buffer=[&](ID3D11Buffer**dst,UINT bytes,UINT flags){
+            auto buffer=[&](gpu::Buffer**dst,UINT bytes,UINT flags){
                 vector<uint8_t> data(bytes);read(data.data(),bytes);
+                if(flags==D3D11_BIND_VERTEX_BUFFER)for(UINT i=0;i<nv;i++){
+                    auto v=data.data()+i*60;V point;memcpy(&point,v,sizeof(V));
+                    for(int j=0;j<4;j++)if(v[52+j]){
+                        if(v[48+j]>=24)bad();
+                        g.joints[v[48+j]].add(point);
+                    }
+                }
                 D3D11_SUBRESOURCE_DATA init{data.data(),0,0};
                 D3D11_BUFFER_DESC info{};info.BindFlags=flags;info.ByteWidth=bytes;info.Usage=D3D11_USAGE_IMMUTABLE;
                 HR(d->CreateBuffer(&info,&init,dst));
@@ -141,7 +149,26 @@ struct Set {
         }
         return pal;
     }
-    void draw(ID3D11DeviceContext*c,bool held=false,bool depthOnly=false,UINT eyes=1){
+    vector<rift::SkinDraw> draws;
+    void bounds(){
+        draws.clear();
+        for(auto& instance:actors){
+            auto& mesh=meshes[instance.model];rift::Bounds box;
+            // A non-negative weighted blend is contained by the union's AABB.
+            for(int i=0;i<24;i++){
+                auto& b=mesh.joints[i];if(b.lo.x>b.hi.x)continue;
+                Frame f=instance.pose.joint[i].frame();
+                V c=f.pt((b.hi+b.lo)*.5f),h=(b.hi-b.lo)*.5f;
+                auto absolute=[](V v){return V{fabsf(v.x),fabsf(v.y),fabsf(v.z)};};
+                V radius=absolute(f.x)*h.x+absolute(f.y)*h.y+absolute(f.z)*h.z+V{.01f,.01f,.01f};
+                box.add(c-radius);box.add(c+radius);
+            }
+            UINT first=0;
+            for(auto& span:mesh.spans){draws.push_back({box,first,span.count});first+=span.count;}
+        }
+    }
+    void draw(gpu::DeviceContext*c,bool held=false,bool depthOnly=false,UINT eyes=1,gpu::Buffer* commands=nullptr){
+        UINT arg=0;
         c->VSSetShader(vs.Get(),nullptr,0);c->PSSetShader(depthOnly?nullptr:ps.Get(),nullptr,0);
         c->VSSetConstantBuffers(1,1,constants.GetAddressOf());
         c->PSSetConstantBuffers(1,1,constants.GetAddressOf());
@@ -154,11 +181,13 @@ struct Set {
             c->IASetIndexBuffer(g.indices.Get(),DXGI_FORMAT_R32_UINT,0);
             for(auto s:g.spans){
                 if(!depthOnly){
-                    ID3D11ShaderResourceView* maps[2]={nullptr,nullptr};
+                    gpu::ShaderResourceView* maps[2]={nullptr,nullptr};
                     if(s.texture<12)for(int k=0;k<2;k++)maps[k]=materials[s.texture][k].Get();
                     c->PSSetShaderResources(9,2,maps);
                 }
-                c->DrawIndexedInstanced(s.count,eyes,off,0,0);off+=s.count;
+                if(commands){c->DrawIndexedInstancedIndirect(commands,arg);arg+=20;}
+                else c->DrawIndexedInstanced(s.count,eyes,off,0,0);
+                off+=s.count;
             }
         }
     }
@@ -331,12 +360,17 @@ struct Set {
         }
         m.f={};
     }
-    void prepare(Mesh&m,const Game&g){
-        actors.clear();weapons.clear();
-        vector<Request> batch;batch.reserve(g.drones.size()+g.defeated.size());
+    vector<Request> batch;
+    void schedule(const Game&g,rift::Jobs::Group& work){
+        actors.clear();weapons.clear();batch.clear();batch.reserve(g.drones.size()+g.defeated.size());
         for(auto&d:g.drones)if(d.kind==Merc||d.kind==Android)batch.push_back({&d,nullptr});
         for(auto&d:g.defeated)batch.push_back({&d.actor,&d});
-        rift::jobs().run(batch.size(),[&](size_t i){animate(g,batch[i]);});
+        // Split dense crowds into contiguous batches. Each worker owns its own poses.
+        for(size_t base=0;base<batch.size();base+=6)rift::jobs().fork(work,[&,base]{
+            for(size_t i=base;i<min(base+6,batch.size());i++)animate(g,batch[i]);
+        });
+    }
+    void assemble(Mesh&m,const Game&g){
         for(auto& q:batch)character(m,g,q);
         for(auto &d:g.drones){
             if(d.kind==Rig){
@@ -359,6 +393,9 @@ struct Set {
             Frame a=facing(p,g.player.head.p-p).rotateY(-1.48f+.25f*sinf(g.time*1.67f));
             pose(drop.weapon==Machine?Automatic:Energy,a.at({0,0,.188f}));
         }
+    }
+    void heldPoses(const Game& g){
+        weapons.clear();
         if(g.player.tracked){
             Frame a=hand(g);
             float r=g.equipped==Prism?sat(g.sinceShot*4.6f):cycle(g);

@@ -793,7 +793,8 @@ struct Game:Record {
         impacts.advance(world);
         time+=world;sinceShot=min(2.f,sinceShot+world);
         tickKit(dt,world);
-        if(physics)physics->step(world);
+        rift::Jobs::Group stepWork;
+        if(physics)rift::jobs().fork(stepWork,[sim=physics,world]{sim->step(world);});
         auto dec=[&](float &v){v=max(0.f,v-dt);};
         dec(cooldown);dec(flash);dec(damage);dec(hit);dec(block);dec(delay);dec(drained);dec(feedback);emit=max(0.f,emit-world);
         bool tapped=input.fire&&!wasFiring&&input.tracked;
@@ -801,6 +802,7 @@ struct Game:Record {
         bool grab=input.grab&&!prevGrab,swap=input.swap&&!prevSwap;
         prevGrab=input.grab;prevSwap=input.swap;
         if(drill>=0&&(grab||swap||(phase==Phase::Lost&&!delay&&tapped))){
+            stepWork.join();
             beginDrill(swap?(drill+1)%6:drill);
             player=input;placeHands();return;
         }
@@ -816,6 +818,8 @@ struct Game:Record {
             player=input;placeHands();
         };
         locate();
+        // No physics world replacement, query or new impulse until the step completes.
+        stepWork.join();
         if(cameraBlocked())return;
         if(fighting()&&input.tracked){controls(input,dt);locate();}
         if(fighting()&&input.tracked){

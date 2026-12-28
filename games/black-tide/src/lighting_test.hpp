@@ -53,7 +53,7 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
         r.shadow.srv->GetDesc(&farView);
         farView.Texture2DArray.FirstArraySlice=saved.count-1;
         farView.Texture2DArray.ArraySize=1;
-        ComPtr<ID3D11ShaderResourceView> farOnly;
+        ComPtr<gpu::ShaderResourceView> farOnly;
         HR(r.device->CreateShaderResourceView(r.shadow.tex.Get(),&farView,&farOnly));
         r.tex(1,farOnly.Get());present("FarShadow",eye);
         r.env.data=saved;r.tex(1,r.shadow.srv.Get());
@@ -63,6 +63,17 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
     eye=prepare(26,Android,Prism);present("Android",eye);r.timing.end(r.ctx.Get());
     eye=prepare(26,Merc,Warden);
     present("Market",eye);
+    if(r.visibility.enabled){
+        expect(r.packets.count&&r.indirectCalls,"Resident meshlets feed indirect draws");
+        expect(!r.figures.draws.empty()&&r.skinCalls>=r.figures.draws.size(),"Animated characters use GPU visibility");
+        bool lod=r.visibility.lod;
+        r.visibility.lod=false;
+        present("Culled",eye);
+        r.visibility.enabled=false;
+        present("Reference",eye);
+        r.visibility.enabled=true;r.visibility.lod=lod;
+    }
+    if(r.cacheShadows)expect(r.shadowHits>=r.env.data.count,"Static shadow reuse with moving casters");
     if(features&1){
         auto lamps=r.clustered.grid.lights;
         for(auto& l:lamps)if(dot(l.halfU,l.halfU)>0)l.rgb={};
@@ -142,6 +153,11 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
         }
         return count;
     };
+    if(r.visibility.enabled){
+        auto mismatch=changed(pixels("Culled"),pixels("Reference"),0,0,w,h);
+        trace<<"Culling mismatch pixels "<<mismatch<<std::endl;
+        expect(mismatch<50,"Visibility preserves the full-detail image");
+    }
     auto market=pixels("Market"),clean=pixels("Clean"),mask=pixels("Mask");
     auto difference=[&](auto &base,const char* name,int minimum){
         int delta=changed(base,pixels(name),0,0,w,h);

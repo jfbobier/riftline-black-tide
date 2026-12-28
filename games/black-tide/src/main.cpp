@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+#include <bit>
 #include "render.hpp"
 #include "vr.hpp"
 #include "audio.hpp"
@@ -351,6 +352,8 @@ static int run(const vector<std::wstring>&args){
     bool test=has(L"--xr-test"),still=has(L"--capture"),fast=has(L"--low");
     bool batch=test||still||has(L"--self-test");
     bool smoke=has(L"--window-test");
+    int testFrames=32;
+    for(auto& arg:args)if(arg.starts_with(L"--frames="))testFrames=clamp(std::stoi(arg.substr(9)),32,600);
     fs::path out=fs::current_path();
     std::shared_ptr<const Contract> project;
     for(auto &arg:args)if(arg.starts_with(L"--contract="))project=Contract::read(arg.substr(11));
@@ -383,6 +386,9 @@ static int run(const vector<std::wstring>&args){
     if(!still&&!has(L"--desktop")){
         try{
             vr=std::make_unique<VR>();vr->probe(dx12);
+#ifdef RIFT_NATIVE12
+            if(!vr->dx12)return 112;
+#endif
             r.initDevice(&vr->req.adapterLuid,false,vr->dx12);
             r.paired=!has(L"--dual-pass")&&rift::radiance::layered(r.device.Get());
             vr->setup(r,scale);vrActive=true;
@@ -404,6 +410,19 @@ static int run(const vector<std::wstring>&args){
     if(has(L"--no-weather"))flags&=~Particles;
     if(has(L"--no-ao"))flags&=~Occlusion;
     if(!r.paired)flags&=~Stereo;
+    r.timing.profile=test&&has(L"--profile");
+    r.lateEnabled=vr&&!has(L"--no-late");
+    r.cacheShadows=!has(L"--no-shadow-cache");
+    r.visibility.enabled=!has(L"--no-culling");r.visibility.lod=!has(L"--no-hlod");
+    bool explicitScale=std::any_of(args.begin(),args.end(),[](auto& a){return a.starts_with(L"--scale=");});
+    r.timing.budget.enabled=!still&&!has(L"--fixed")&&
+        (has(L"--adaptive")||(vr&&!test&&!has(L"--native")&&!explicitScale));
+    for(auto& arg:args)if(arg.starts_with(L"--target-hz="))
+        r.timing.budget.target=900.f/clamp(std::stof(arg.substr(12)),45.f,180.f);
+#ifdef RIFT_NATIVE12
+    r.variableRate=(vr||has(L"--vrs"))&&!has(L"--no-vrs");
+    r.device->allowAsync=!has(L"--no-async");
+#endif
     r.setup(fast);
     if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
     if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}
@@ -418,6 +437,7 @@ static int run(const vector<std::wstring>&args){
     Sound audio;audio.musicOn=!has(L"--no-music");audio.procedural=has(L"--procedural-music");
     audio.headphones=!has(L"--speakers");if(!batch&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
     Game game;
+    r.lateGame=&game;
     int slot=1,beginAt=0;
     for(auto &arg:args){
         if(arg.starts_with(L"--slot="))slot=clamp(std::stoi(arg.substr(7)),1,9);
@@ -446,7 +466,7 @@ static int run(const vector<std::wstring>&args){
                 suspended=hold;
                 if(hold){
                     game.player=p;game.placeHands();game.kit.valid=false;game.sounds.clear();
-                }else{game.update(dt,p);}
+                }else{game.update(r.timing.profile?1.f/90:dt,p);}
                 r.begin(game,1,1,paused);
                 if(test)trace<<"Frame "<<vr->frames<<" IPD "<<vr->lastIPD<<" head dir "<<-p.head.z.x<<","
                     <<-p.head.z.y<<" aim "<<p.tracked<<" trigger "<<p.fire<<" shots "<<game.shots
@@ -468,8 +488,8 @@ static int run(const vector<std::wstring>&args){
             if(vr->running)vr->frame(r,updateXR,paused,test?out:fs::path{});
             else Sleep(15);
             if(test){
-                if(vr->frames>=32)break;
-                if(now-start>std::chrono::seconds(40))throw std::runtime_error("No stereo frames within 40 seconds.");
+                if(vr->frames>=testFrames)break;
+                if(now-start>std::chrono::seconds(40+testFrames/4))throw std::runtime_error("No stereo frames within 40 seconds.");
             }
         }else{
             if(toggleCenter){yaw=0;pitch=.055f;toggleCenter=false;}
@@ -514,11 +534,15 @@ static int run(const vector<std::wstring>&args){
     if(test){
         trace<<"Submitted "<<vr->frames<<" stereo frames, tracked "<<vr->sawController
             <<", fired "<<vr->sawTrigger<<", IPD "<<vr->lastIPD<<" m"<<std::endl;
-        if(vr->frames<32 || !(vr->lastIPD>.03f && vr->lastIPD<.10f))return 2;
+        if(vr->frames<testFrames || !(vr->lastIPD>.03f && vr->lastIPD<.10f))return 2;
     }
     return 0;
 }
+#ifdef RIFT_NATIVE12
+extern "C" __declspec(dllexport) int WINAPI RunTide12(){
+#else
 int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
+#endif
     SetProcessDPIAware();
     CoInitializeEx(nullptr,COINIT_MULTITHREADED);
     wchar_t exe[32768]{};GetModuleFileNameW(nullptr,exe,32768);
@@ -526,6 +550,20 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     root=executableDir/"games"/"black-tide";
     int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     vector<std::wstring> args(argv+1,argv+argc);LocalFree(argv);
+#ifndef RIFT_NATIVE12
+    if(std::find(args.begin(),args.end(),L"--dx12")!=args.end()&&
+       std::find(args.begin(),args.end(),L"--bridge")==args.end()){
+        auto path=executableDir/"Riftline12.dll";
+        if(auto module=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)){
+            using Entry=int (WINAPI*)();
+            auto fn=std::bit_cast<Entry>(GetProcAddress(module,"RunTide12"));
+            if(fn){
+                int result=fn();
+                if(result!=112){CoUninitialize();return result;}
+            }
+        }
+    }
+#endif
     bool automation=false;
     for(auto &s:args)if(s==L"--xr-test"||s==L"--score-preview"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
     trace.open((automation?fs::current_path():executableDir)/"Riftline.log");
@@ -537,5 +575,8 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     }
     mouse(false);if(window)DestroyWindow(window);
     trace<<"Exit "<<code<<std::endl;
+#ifdef RIFT_NATIVE12
+    rift::jobs().shutdown();trace.close();
+#endif
     CoUninitialize();return code;
 }

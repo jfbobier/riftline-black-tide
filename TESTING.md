@@ -1,4 +1,31 @@
-# Black Tide · Radiance · Verification
+# Black Tide verification
+
+## Frame scheduling and native Direct3D 12
+
+MSVC built the Windows x64 client, native graphics module and standalone engine. The engine test exercises cached shader recovery, nested jobs and failure propagation, shadow invalidation, detail selection, shading rates and resolution control. The game passed 116 checks. Its two automated campaign runs reached stop 75 in 57.62 and 67.83 minutes of simulated time.
+
+* The lighting suite passed 45 checks per run on D3D11, native D3D12 and the D3D11On12 compatibility path. A dedicated assertion checks indirect character rendering. The fixed camera showed zero pixels outside the culling comparison tolerance. The instanced and separate-eye views also matched within tolerance. These comparisons cover specific poses.
+* Native D3D12 verified all 20 scans across 75 stops, including 599 near, 516 mid-distance and 1,574 distant placements and 225 skyline cards.
+* The OpenXR simulator passed the upper city and Kite Market ability scenarios, separate-eye rendering in the wreck and an explicit bridge run. Each submitted 32 stereo frames with tracked aim, trigger input and no reported Khronos core validation errors or warnings.
+* A 136-frame native D3D12 run at Kite Market reused 270 of 272 static shadow layers, recorded 136 late pose updates, 272 indirect world draws, 8,024 indirect character spans and 135 compute-queue weather dispatches. The device supplied 8-pixel shading-rate tiles. Submission counts do not measure the degree of overlap between queues.
+
+### Kite Market GPU timing
+
+The test used an AMD Radeon 780M with driver 32.0.32031.5009 and the OpenXR simulator at 800 × 880 per eye. Each row reports 72 GPU timestamp samples for both eyes together. The tests used stop 28, the Low preset, stereo instancing, a fixed simulation step and no OpenXR validation layer. The reference is an instrumented v0.5.0 build with per-pass timestamps. The current build records the whole render interval. Native D3D12 uses fixed peripheral shading.
+
+| Run | Build | Backend | Internal scale | Median | 95th percentile |
+| --- | --- | --- | --- | ---: | ---: |
+| 1 | v0.5.0 | D3D11 | 100% | 36.40 ms | 40.77 ms |
+| 2 | current | D3D11 | 100% | 29.61 ms | 34.14 ms |
+| 3 | current | D3D12 | 100% | 26.33 ms | 31.08 ms |
+| 4 | v0.5.0 | D3D11 | 100% | 36.04 ms | 40.71 ms |
+| 5 | current | D3D12 | 100% | 28.65 ms | 32.32 ms |
+| 6 | current | D3D11 | 100% | 30.01 ms | 32.54 ms |
+| 7 | current | D3D12 | 62.5% | 20.90 ms | 24.69 ms |
+
+Fixed-resolution rows cover frames 44–115 of 136. The final row covers frames 320–391 of a separate 400-frame adaptive run. The internal scale reached its lower limit while the runtime's output stayed at 800 × 880. The GPU still exceeded a 10 ms display interval. Rows 1–3 and 4–6 are repeated trials. Each starts with the reference build, then reverses the order of the two current backends in the second trial. In these repeats, median GPU time fell by 17–19% on D3D11 and 21–28% on native D3D12. Timing varies with laptop load, scene and render settings.
+
+For the current client, use the [profiling commands](engine/PERFORMANCE.md#profiling) with `-ValidationLayerDirectory ''` for timings. Run with default validation settings separately for correctness. These tests exclude headset transport and compositor latency. Physical headset performance, comfort and the RTX 5090 at 100 Hz remain unverified.
 
 ## Radiance checks on the Radeon 780M
 

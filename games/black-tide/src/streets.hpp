@@ -12,26 +12,26 @@ enum Kind {Tea, Ramen, Corner, Temple, Warung, Grocery, Row, NeonTower, Flats, N
            Bazaar, Produce, Portico, Shutters, Melons, Teishoku, Refuse, Cabinet, Switchgear, Bypass,
            Stopcock, Compressor, Powerplant, Extinguisher, Blocks, Downpipe, Scree, Stacker, Dispatch, Boiler, Count};
 struct Part {
-    ComPtr<ID3D11Buffer> vertices,indices;
-    ComPtr<ID3D11ShaderResourceView> material[2];
-    ComPtr<ID3D11Buffer> cards;
-    ComPtr<ID3D11ShaderResourceView> sky;
+    ComPtr<gpu::Buffer> vertices,indices;
+    ComPtr<gpu::ShaderResourceView> material[2];
+    ComPtr<gpu::Buffer> cards;
+    ComPtr<gpu::ShaderResourceView> sky;
     UINT counts[3]{};
     V size;
 };
 struct Object {rigs::Joint transform;float kind,variant,scale,farField;};
 struct City {
     Part parts[Count];
-    ComPtr<ID3D11VertexShader> vs;
-    ComPtr<ID3D11PixelShader> ps;
-    ComPtr<ID3D11InputLayout> layout;
-    ComPtr<ID3D11Buffer> cb;
+    ComPtr<gpu::VertexShader> vs;
+    ComPtr<gpu::PixelShader> ps;
+    ComPtr<gpu::InputLayout> layout;
+    ComPtr<gpu::Buffer> cb;
     vector<Object> objects;
     struct Detail {int level=-1,card=-1;};
     vector<Detail> detail;
     int section=-1;
-    ComPtr<ID3D11Buffer> quad;
-    void setup(ID3D11Device*d,ID3D11DeviceContext*c,ID3DBlob*v,ID3DBlob*p){
+    ComPtr<gpu::Buffer> quad;
+    void setup(gpu::Device*d,gpu::DeviceContext*c,ID3DBlob*v,ID3DBlob*p){
         HR(d->CreateVertexShader(v->GetBufferPointer(),v->GetBufferSize(),nullptr,&vs));
         HR(d->CreatePixelShader(p->GetBufferPointer(),p->GetBufferSize(),nullptr,&ps));
         D3D11_INPUT_ELEMENT_DESC fmt[]={
@@ -54,7 +54,7 @@ struct City {
             Part&part=parts[i];
             UINT nv=get(),ni=get();read(&part.size,sizeof(V));
             if(!nv||nv>65535||!ni||ni>900000||ni%3)bad();
-            auto buffer=[&](UINT bytes,UINT flags,ID3D11Buffer**out){
+            auto buffer=[&](UINT bytes,UINT flags,gpu::Buffer**out){
                 vector<uint8_t> temp(bytes);read(temp.data(),bytes);
                 D3D11_SUBRESOURCE_DATA data{temp.data(),0,0};
                 D3D11_BUFFER_DESC desc{};desc.ByteWidth=bytes;desc.BindFlags=flags;desc.Usage=D3D11_USAGE_IMMUTABLE;
@@ -65,7 +65,7 @@ struct City {
             part.counts[0]=ni;triangles+=ni/3;
             for(int k=0;k<2;k++)rigs::loadMap(d,c,path/(std::to_string(i)+(k?"s.png":"c.jpg")),part.material[k]);
         }
-        auto upload=[&](const void*src,UINT bytes,UINT bind,ComPtr<ID3D11Buffer>&dst){
+        auto upload=[&](const void*src,UINT bytes,UINT bind,ComPtr<gpu::Buffer>&dst){
             D3D11_SUBRESOURCE_DATA data{src,0,0};
             D3D11_BUFFER_DESC desc{};desc.ByteWidth=bytes;desc.BindFlags=bind;desc.Usage=D3D11_USAGE_IMMUTABLE;
             HR(d->CreateBuffer(&desc,&data,&dst));
@@ -256,7 +256,7 @@ struct City {
             !outside(-view.up-view.back*view.t);
     }
     template<class View>
-    void draw(ID3D11DeviceContext*c,const View&view,bool depth=false,const View* other=nullptr){
+    void draw(gpu::DeviceContext*c,const View&view,bool depth=false,const View* other=nullptr){
         c->VSSetShader(vs.Get(),nullptr,0);c->PSSetShader(depth?nullptr:ps.Get(),nullptr,0);
         c->VSSetConstantBuffers(2,1,cb.GetAddressOf());c->PSSetConstantBuffers(2,1,cb.GetAddressOf());
         c->IASetInputLayout(layout.Get());
@@ -273,7 +273,7 @@ struct City {
             c->IASetVertexBuffers(0,1,vb.GetAddressOf(),&stride,&off);
             c->IASetIndexBuffer(card>=0?quad.Get():part.indices.Get(),DXGI_FORMAT_R16_UINT,0);
             if(!depth){
-                ID3D11ShaderResourceView* maps[]={card>=0?part.sky.Get():part.material[0].Get(),part.material[1].Get()};
+                gpu::ShaderResourceView* maps[]={card>=0?part.sky.Get():part.material[0].Get(),part.material[1].Get()};
                 c->PSSetShaderResources(9,2,maps);
             }
             if(card>=0)c->DrawIndexedInstanced(6,other?2:1,0,4*card,0);

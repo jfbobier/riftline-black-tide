@@ -1,6 +1,6 @@
-# Riftline Black Tide · Radiance
+# Riftline Black Tide
 
-**[Download v0.5.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance-Windows-x64.zip)** · [v0.5.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.5.0) · [Interactive comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
+**[Download Performance v0.6.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.6.0) · [GPU timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance-SHA256.txt)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -16,7 +16,15 @@ The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
+## Performance v0.6.0
+
+For a high-end PCVR setup, start with **Play OpenXR - Adaptive DX12.cmd**. It requests the runtime's recommended dimensions and adjusts internal resolution to target 100 Hz. The output resolution stays fixed. Change the refresh rate in your OpenXR runtime to match your headset.
+
+This release adds GPU visibility tests, meshlet detail selection, cached static shadows and a larger worker pool. Native Direct3D 12 adds asynchronous weather simulation and hardware variable-rate shading where available. Both renderers sample head and aim poses again just before drawing. See the [performance guide](engine/PERFORMANCE.md) and [test results](TESTING.md).
+
 ## Radiance v0.5.0
+
+[Earlier Windows build](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance-Windows-x64.zip) · [v0.5.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.5.0) · [Interactive comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
 
 Black Tide now draws rectangular shop lights from the fixtures in each level. Watch for long highlights on the Warden and colored reflections on the mercenaries’ armor. Rain hits the top of bridges and stalls. The upper city gains a scattering sky and softer distance haze, while sparks in the wreck follow its lower gravity.
 
@@ -139,16 +147,17 @@ Overdrive reads earlier BLACKTIDE1 saves. To continue an old game, close both ga
 
 Extract **the entire folder** to a writable location. Keep the executable, OpenXR loader, `games` and `engine` folders together. The game reads the shader source and materials on launch. The build runs offline.
 
-For Vision Pro, establish your existing PCVR connection first. Select its audio output in Windows. Check that the Windows OpenXR runtime exposes the headset and both tracked controllers, then use **Play OpenXR - Native.cmd**. The renderer follows the runtime's suggested adapter, per-eye fields of view, predicted poses and resolution. The game uses OpenXR directly. The headset bridge and refresh rate are managed by your runtime.
+For Vision Pro, establish your existing PCVR connection first. Select its audio output in Windows. Check that the Windows OpenXR runtime exposes the headset and both tracked controllers, then use **Play OpenXR - Adaptive DX12.cmd** or **Play OpenXR - Native.cmd** for fixed-scale Direct3D 11. The renderer follows the runtime's suggested adapter, per-eye fields of view, predicted poses and resolution. The game uses OpenXR directly. The headset bridge and refresh rate are managed by your runtime.
 
 | Launcher | Rendering |
 |---|---|
 | Play OpenXR - Comfort.cmd | Reduced dash distance, no jetpack lifts or airborne transfers |
 | Play OpenXR - Native.cmd | 100% of the runtime's recommended dimensions, full effects |
-| Play OpenXR - Balanced.cmd | 82% per dimension, full effects |
-| Play OpenXR - Performance.cmd | 66% per dimension, simpler shadows and wet surfaces, reduced horizon sampling or edge filter |
-| Play OpenXR - DX12.cmd | Experimental Direct3D 12 OpenXR session with D3D11On12 rendering |
-| Play Desktop - DX12.cmd | Experimental Direct3D 12 desktop swapchain |
+| Play OpenXR - Balanced.cmd | Starts at 82% per dimension with adaptive resolution and full effects |
+| Play OpenXR - Performance.cmd | Starts at 66% per dimension with adaptive resolution, simpler shadows and wet surfaces |
+| Play OpenXR - DX12.cmd | Native Direct3D 12 with fixed resolution |
+| Play OpenXR - Adaptive DX12.cmd | Native Direct3D 12 with a 100 Hz target and adaptive resolution |
+| Play Desktop - DX12.cmd | Native Direct3D 12 desktop rendering |
 | Play Desktop.cmd | Mouse and keyboard, up to 1600 × 900 |
 | Play Desktop - Laptop.cmd | Lighter desktop mode, up to 1152 × 648 |
 
@@ -309,11 +318,11 @@ Briefings appear at mission starts. Pause to review the current objective or clu
 
 A 100 Hz display allows 10 ms per frame. Leave room for encoding, transport and composition. The game logs the adapter, runtime, render resolution, median and 95th percentile GPU times in `Riftline.log`. These GPU measurements cover the game's drawing work, including both eyes and the preview when active. End-to-end headset performance needs measurement on your own setup.
 
-If you miss frame time, try Balanced and then Performance. For a custom scale run `.\Riftline.exe --vr --scale=0.75`. Scale ranges from 0.25 to 1.40 per dimension within runtime limits. The default path needs two views and `XR_KHR_D3D11_enable`. With `--dx12` the engine requests `XR_KHR_D3D12_enable` and falls back to D3D11 if that extension is absent. The D3D12 device and command queue own the swapchain images. D3D11On12 wraps them for the existing renderer. This path is experimental and does not require DXR. The game leaves runtime registration untouched.
+If you miss frame time, try Balanced and then Performance. For a custom scale run `.\Riftline.exe --vr --scale=0.75`. Scale ranges from 0.25 to 1.40 per dimension within runtime limits. The default path needs two views and `XR_KHR_D3D11_enable`. With `--dx12` the engine requests `XR_KHR_D3D12_enable` and falls back to D3D11 if that extension is absent. Keep `Riftline12.dll` beside the executable for native Direct3D 12. The compatibility path uses D3D11On12 when the module is missing or `--dx12 --bridge` is requested. Use `--fixed` to disable automatic scaling or `--adaptive --target-hz=90` for a 90 Hz target. The game leaves runtime registration untouched.
 
 ## Build and modify
 
-Install the x64 MSVC C++20 toolchain, a Windows 10 or 11 SDK and the Visual Studio C++ CMake tools including Ninja. Close the executable, then run `.\build.cmd`. The script locates the compiler with vswhere or uses an existing x64 Native Tools prompt. The offline build replaces `Riftline.exe`. Use `build.cmd engine-check` to build and exercise the engine in isolation. `RIFT_JOBS` sets build concurrency (default 6) and `RIFT_BUILD` sets the build directory. The engine and game are separate CMake targets in one repository.
+Install the x64 MSVC C++20 toolchain, a Windows 10 or 11 SDK and the Visual Studio C++ CMake tools including Ninja. Close the executable, then run `.\build.cmd`. The script locates the compiler with vswhere or uses an existing x64 Native Tools prompt. The offline build replaces `Riftline.exe` and `Riftline12.dll`. Use `build.cmd engine-check` to build and exercise the engine in isolation. `RIFT_JOBS` sets build concurrency (default 6) and `RIFT_BUILD` sets the build directory. The engine and game are separate CMake targets in one repository.
 
 [Engine sources](engine/) include the OpenXR and Direct3D devices, graphics timing, job scheduler, geometry, navigation, animation, lighting volumes, physics and spatial filters. [Black Tide](games/black-tide/) supplies the game loop, scene renderer, combat, narrative, content and tools. All Python commands below run from the repository root. Python is optional for authoring.
 
