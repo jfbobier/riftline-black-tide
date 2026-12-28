@@ -117,6 +117,7 @@ struct Game:Record {
     V lead{},bearing{};
     float remaining=0,guideClock=0,radio=0,arrival=0,door=0,seal=0,entry=1;
     bool entered=false;
+    string musicTitle;
     bool secured=false,onSite=false,alarmed=false,jammed=false,squad[3]{};
     int health=100,hull=9,delivered=0,spawned=0,chain=0;
     float sinceShot=2,time=0,delay=0,drawTime=0,cooldown=0,flash=0,damage=0,hit=0,block=0;

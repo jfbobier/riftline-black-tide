@@ -1,0 +1,92 @@
+[
+  {
+    "key": "intervention",
+    "title": "Intervention",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/01/sb_intervention.mp3",
+    "page": "https://www.scottbuckley.com.au/library/intervention/",
+    "sha256": "cc94e41771807cb354347c8a8859d5c3c49dfce44192d16702a13d989425ddf1",
+    "from": 14.85,
+    "to": 225
+  },
+  {
+    "key": "resonance",
+    "title": "Resonance",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2018/04/sb_resonance.mp3",
+    "page": "https://www.scottbuckley.com.au/library/resonance/",
+    "sha256": "264be9c44c32419b6de70f0ac24c92f81401419419c8fb111b8e19e62261331b",
+    "from": 13.85,
+    "to": 161.05
+  },
+  {
+    "key": "simulacra",
+    "title": "Simulacra",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2025/03/Simulacra.mp3",
+    "page": "https://www.scottbuckley.com.au/library/simulacra/",
+    "sha256": "f65439c7685594e63a9e1d586dc9487b5ac231b3e210e0f5c39c7ee7ddd1a794",
+    "from": 48.25,
+    "to": 228.85
+  },
+  {
+    "key": "machina",
+    "title": "Machina",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/12/sb_machina.mp3",
+    "page": "https://www.scottbuckley.com.au/library/machina/",
+    "sha256": "72f479c583fd1cb894584c51d4fb9b33200b098bd1b13195bd41d29586d9d344",
+    "from": 3.2,
+    "to": 186.1
+  },
+  {
+    "key": "neon",
+    "title": "Neon",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/09/sb_neon.mp3",
+    "page": "https://www.scottbuckley.com.au/library/neon/",
+    "sha256": "3d0cb0662c74a33df9683a5650a862b4d84599affc71ccd060028f816586ff59",
+    "from": 30.25,
+    "to": 246.1
+  },
+  {
+    "key": "red",
+    "title": "Red (No Vocals Alternative Mix)",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2018/10/sb_red_altmix.mp3",
+    "page": "https://www.scottbuckley.com.au/library/red/",
+    "sha256": "e9efef772d0a5527ded1950ded577caf6cabd9d84a8d5ed19b2d40a057a564bd",
+    "from": 81.02,
+    "to": 196.2
+  },
+  {
+    "key": "descent",
+    "title": "Descent",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2018/04/descent.mp3",
+    "page": "https://www.scottbuckley.com.au/library/descent/",
+    "sha256": "f94d1bc51651c5a4e4e81da032a2eae15df726857fce5a14babcfa9227cdb5dd",
+    "from": 0.15,
+    "to": 136.1
+  },
+  {
+    "key": "nightfall",
+    "title": "Nightfall",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/05/sb_nightfall.mp3",
+    "page": "https://www.scottbuckley.com.au/library/nightfall/",
+    "sha256": "831a6baeb1d01fbecb89a0473b141625dd1136809f059ddaba6e106fd01db8e5",
+    "from": 10.34,
+    "to": 140.1
+  },
+  {
+    "key": "fury",
+    "title": "Monomyth – The Fury",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2019/07/sb_monomyth_11_thefury.mp3",
+    "page": "https://www.scottbuckley.com.au/library/the-fury/",
+    "sha256": "c0d266b8af8c2d11f102c79fbdbd3d0156e65b3e0231ebe790ca00eecab1cbe5",
+    "from": 68.12,
+    "to": 372.9
+  },
+  {
+    "key": "aphelion",
+    "title": "Aphelion",
+    "url": "https://www.scottbuckley.com.au/library/wp-content/uploads/2026/04/Aphelion.mp3",
+    "page": "https://www.scottbuckley.com.au/library/aphelion/",
+    "sha256": "57ae03dbc122f0859e0f9a273e59503e34883728ddb5b06761fbf8244b0eb23e",
+    "from": 105.7,
+    "to": 382
+  }
+]

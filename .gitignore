@@ -24,3 +24,6 @@ __pycache__/
 /Black-Tide.mp4
 /levels.json
 /agent-output/
+
+/score.f32
+/games/black-tide/assets/music/*.partial.ogg

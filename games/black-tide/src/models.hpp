@@ -257,6 +257,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
         plate(-.317f,width,.663f);
         float x=-width+.041f;
         label(x,.284f,paused?"PAUSED  /  "+story::clockText(g.elapsed):"RIFTLINE  /  BLACK TIDE",.019f,amber);
+        if(!g.musicTitle.empty())label(-.202f,.284f,"SCOTT BUCKLEY  /  "+g.musicTitle,.0105f,blue);
         label(x,.208f,name,min(.037f,.554f/name.size()),white);
         label(x,.153f,id+"    "+story::caps(g.chapter().view),.0155f,blue);
         rect(x,.118f,.594f,.002f,M(0x405566,Flat));

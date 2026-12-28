@@ -1,6 +1,6 @@
-# Riftline Black Tide · Kinetics
+# Riftline Black Tide · Adaptive score
 
-**[Download for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip)** · **[Watch on YouTube](https://youtu.be/u6DBoWiZygs)** · [Download gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
+[Earlier Windows build (v0.2.0)](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip) · **[Watch on YouTube](https://youtu.be/u6DBoWiZygs)** · [Download gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
 [Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
 
@@ -13,6 +13,18 @@ Shoot into the wall behind a patrol, step sideways and recall the rounds through
 The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
+
+## Adaptive music
+
+In this build, play the three field contracts to hear how the score changes by district. During a patrol, wait for enemies to spot you. Trade fire, activate Reflex and break contact. The music follows the threat level, darkens in slow motion and backs off for voices. Returning tracks continue from their previous position. The campaign and practice arenas use the same system.
+
+| Act | Exploration | Alert | Combat |
+|---|---|---|---|
+| Upper city | Intervention | Resonance | Simulacra |
+| Lower city | Machina | Neon | Red (no vocals) |
+| Wreck | Descent | Nightfall | Monomyth – The Fury |
+
+Aphelion plays on completion. All ten cues are adapted from [Scott Buckley's music](CREDITS.md#adaptive-music) under CC BY 4.0. For videos using this score, include the [track credits](MUSIC-CREDITS.txt) in your description. Use `--procedural-music` to play with the original synthesized score. The earlier v0.2.0 video and release predate these additions.
 
 ## Three field contracts
 
@@ -244,6 +256,7 @@ Briefings appear at mission starts. Pause to review the current objective or clu
 | `--range` | Six no-save training exercises |
 | `--no-barks` | Disable combat lines and their captions |
 | `--no-music` | Mute the musical and ambient beds |
+| `--procedural-music` | Use the original synthesized music and ambience |
 | `--radio` | Use an installed Windows speech voice for additional briefing narration |
 | `--mute` | Disable audio output, keep visual indicators |
 | `--stats` | Write local combat totals, ability use and score to Riftline.log at section changes |
@@ -291,6 +304,10 @@ The two eyes share the same scene, world light grid and light-space shadow maps.
 At full quality, a 3072² sun depth map and a blocker search control the width of the shadow penumbra. Two 1024² depth maps follow the active pair of market floodlights and are refreshed every frame to capture moving bodies. Fog integrates shadow visibility to the nearest surface. Each eye has a half-resolution planar reflection, rain ripples and a roughness-dependent filter. Screen-space ambient occlusion and HDR bloom finish the image. The Performance and Laptop presets use a 1536² sun map, a smaller fixed filter and simplified reflections. They skip the two additional shadow maps and screen-space occlusion.
 
 The light grid can leak around thin walls. Projected shadows and screen-space effects can lose fine details or shimmer at grazing angles. The sky and distant neon windows are artistic approximations. The visual style mixes scanned surfaces with stylized assets and bright combat cues.
+
+### Rebuilding the score
+
+The game ships with stereo Ogg Vorbis loops. To rebuild, use Python 3, NumPy, curl and FFmpeg with libvorbis. From the repository root in WSL, run `python3 games/black-tide/tools/BakeMusic.py /tmp/riftline-masters --download`. Omit `--download` to use cached MP3s. The [source manifest](games/black-tide/assets/music/sources.json) pins the composer's downloads, original file hashes and edit times. The [bake script](games/black-tide/tools/BakeMusic.py) checks each digest, levels the audio, joins each loop across 1.6 seconds, and embeds credits in the Ogg files.
 
 ### Rebuilding the voices
 

@@ -13,7 +13,8 @@ struct Recorder {
     std::ofstream video{"preview.rgba",std::ios::binary},track{"preview.s16",std::ios::binary};
     vector<int> samples;
     int serial=0;
-    float mix=0;
+    soundtrack::Mixer music;
+    soundtrack::Director director;
     Recorder(){
         renderer.initDevice(nullptr);renderer.setup(false);renderer.desktop(nullptr,width,height);
         D3D11_TEXTURE2D_DESC d{};renderer.monitor.tex->GetDesc(&d);
@@ -21,6 +22,7 @@ struct Recorder {
         HR(renderer.device->CreateTexture2D(&d,nullptr,&staging));
         for(int k=0;k<Sound::count;k++)audio.synth(k);
         audio.atmospheres();
+        if(!music.load(root/"assets"/"music"))throw std::runtime_error("Missing music");
     }
     void film(Game &g,int frame){
         auto &r=renderer;
@@ -47,11 +49,13 @@ struct Recorder {
             serial=kit.speechId;add(Sound::speech+kit.spoke,kit.volume*1.31f,kit.pan);
         }
         for(auto cue:g.sounds)add(int(cue.id),kit.caption?.55f:.79f,cue.pan);
-        mix=std::lerp(mix,kit.combat>0?.55f:.0f,.084f);
-        for(int i=frame*hz/fps;i<(frame+1)*hz/fps;i++){
-            auto &b=audio.bank[kit.slow?Sound::heart:Sound::beat];
-            int value=int(b[i%b.size()]*(kit.slow?.65f:mix)*(kit.caption?.59f:1.f));
-            samples[i*2]+=value;samples[i*2+1]+=value;
+        float score[2*hz/fps];
+        if(!music.render(director.update(g,1.f/fps,false),score,hz/fps))
+            throw std::runtime_error("Music stream error");
+        auto& heart=audio.bank[Sound::heart];
+        for(int j=0;j<hz/fps;j++){
+            int i=frame*hz/fps+j;
+            for(int c=0;c<2;c++)samples[2*i+c]+=int(32767*score[2*j+c]+(kit.slow?.65f*heart[i%heart.size()]:0));
         }
     }
     void run(){
@@ -65,11 +69,11 @@ struct Recorder {
         auto &g=take.g;
         trace<<"Frames "<<frames<<" stop "<<g.index+1<<" shots "<<g.shots<<" kills "<<g.kills<<std::endl;
         if(g.index!=27||!take.done())throw std::runtime_error("Training run incomplete");
-        auto &bed=audio.bank[Sound::count+1];
+        auto &bed=audio.bank[Sound::ambience+1];
         for(int i=0;i<frames*hz/fps;i++){
             float fade=sat(min(i,frames*hz/fps-1-i)/4800.f);
             for(int k=0;k<2;k++){
-                float value=std::tanh((samples[2*i+k]+bed[i%bed.size()]*1.72f)/35000.f);
+                float value=std::tanh((samples[2*i+k]+bed[i%bed.size()]*.75f)/35000.f);
                 int16_t s=int16_t(29300*fade*value);
                 track.write(reinterpret_cast<char*>(&s),2);
             }

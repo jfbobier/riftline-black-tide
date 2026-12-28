@@ -2,6 +2,7 @@
 #include "render.hpp"
 #include "vr.hpp"
 #include "audio.hpp"
+#include "music_test.hpp"
 #include "replay.hpp"
 #include "systems_test.hpp"
 #include "inspect.hpp"
@@ -297,8 +298,9 @@ static int run(const vector<std::wstring>&args){
     for(auto &arg:args)if(arg.starts_with(L"--contract="))project=Contract::read(arg.substr(11));
     rift::jobs().enabled=!has(L"--serial");
     if(has(L"--inspect"))return analyze(out,project,has(L"--playtest"));
+    if(has(L"--score-preview")){soundtrack::checks(true);return 0;}
     if(has(L"--self-test")){
-        systemsTest();
+        systemsTest();soundtrack::checks(false);
         Sound sample;sample.score();
         for(int j=0;j<lineCount;j++){
             auto &clip=sample.bank[Sound::speech+j];
@@ -341,7 +343,8 @@ static int run(const vector<std::wstring>&args){
     }
     if(!batch){openWindow(w,h);r.desktop(window,w,h);}
     if(vr && !batch){r.mirrorW=w;r.mirrorH=h;}
-    Sound audio;audio.headphones=!has(L"--speakers");if(!batch&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
+    Sound audio;audio.musicOn=!has(L"--no-music");audio.procedural=has(L"--procedural-music");
+    audio.headphones=!has(L"--speakers");if(!batch&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
     Game game;
     int slot=1,beginAt=0;
     for(auto &arg:args){
@@ -355,7 +358,6 @@ static int run(const vector<std::wstring>&args){
     game.practice=batch||smoke||beginAt>0;
     game.comfort=has(L"--comfort")?Mode::Comfort:has(L"--extreme")?Mode::Extreme:Mode::Standard;
     game.voicesOn=!has(L"--no-barks");game.telemetry=has(L"--stats");
-    audio.musicOn=!has(L"--no-music");
     const auto progress=root.parent_path().parent_path()/("BlackTide-"+std::to_string(slot)+".sav");
     Record record;
     if(beginAt){record.index=beginAt-1;game.restore(record);}
@@ -367,7 +369,9 @@ static int run(const vector<std::wstring>&args){
     }
     if(test&&game.index==26&&has(L"--stairs"))game.offset=route::point(-.35f,28.34f);
     trace<<"Start stop "<<game.index+1<<" slot "<<slot<<" practice "<<game.practice<<std::endl;
+    bool suspended=false;
     auto updateXR=[&](float dt,const Pilot& p,bool hold){
+                suspended=hold;
                 if(hold){
                     game.player=p;game.placeHands();game.kit.valid=false;game.sounds.clear();
                 }else{game.update(dt,p);}
@@ -388,6 +392,7 @@ static int run(const vector<std::wstring>&args){
             vr->events();if(vr->exit)break;
             if(toggleCenter){vr->center=true;toggleCenter=false;}
             game.sounds.clear();
+            suspended=true;
             if(vr->running)vr->frame(r,updateXR,paused,test?out:fs::path{});
             else Sleep(15);
             if(test){
@@ -396,7 +401,7 @@ static int run(const vector<std::wstring>&args){
             }
         }else{
             if(toggleCenter){yaw=0;pitch=.055f;toggleCenter=false;}
-            if(IsIconic(window)){Sleep(24);continue;}
+            if(IsIconic(window)){game.sounds.clear();audio.submit(game,true,dt);Sleep(24);continue;}
             Pilot p=mousePilot(yaw,pitch,game.time);
             p.fire=captured&&key(VK_LBUTTON);p.guard=captured&&key(VK_RBUTTON);p.grab=key('E');p.swap=key('Q');
             p.reflex=key('F');p.recall=key('R');p.pull=key('G');p.dash=key(VK_SHIFT);
@@ -418,7 +423,7 @@ static int run(const vector<std::wstring>&args){
             }
             game.dirty=false;
         }
-        audio.submit(game,paused);
+        audio.submit(game,paused||suspended,dt);
         if(smoke && now-start>std::chrono::seconds(4))break;
     }
     if(vr){
@@ -450,7 +455,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     vector<std::wstring> args(argv+1,argv+argc);LocalFree(argv);
     bool automation=false;
-    for(auto &s:args)if(s==L"--xr-test"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
+    for(auto &s:args)if(s==L"--xr-test"||s==L"--score-preview"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
     trace.open((automation?fs::current_path():executableDir)/"Riftline.log");
     int code=1;
     try{code=run(args);}

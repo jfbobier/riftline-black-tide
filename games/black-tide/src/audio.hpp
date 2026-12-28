@@ -14,6 +14,7 @@
 #undef C
 #pragma warning(pop)
 #pragma comment(lib,"sapi.lib")
+#include "music.hpp"
 
 struct Sound {
     static constexpr int rate=44100;
@@ -23,9 +24,13 @@ struct Sound {
     IXAudio2SourceVoice* voices[20]{};
     IXAudio2SourceVoice* wind=nullptr;
     static constexpr int beat=count+3,heart=count+4,speech=count+5;
-    vector<int16_t> bank[speech+lineCount];
+    static constexpr int ambience=speech+lineCount;
+    vector<int16_t> bank[ambience+3];
     IXAudio2SourceVoice *rhythm=nullptr,*heartBeat=nullptr,*talk=nullptr;
-    bool musicOn=true,headphones=true;
+    bool musicOn=true,headphones=true,procedural=false;
+    soundtrack::Director director;
+    std::unique_ptr<soundtrack::Stream> stream;
+    int song=-1;
     rift::Binaural field;
     IXAudio2SourceVoice* directional[12]{};
     size_t directionIndex=0;
@@ -163,6 +168,7 @@ struct Sound {
             auto engineLoop=pcm(engines[act]);
             vector<int16_t>&loop=bank[count+act];loop.resize(20*rate);
             const float bassNotes[][4]={{55,49,41.2f,36.7f},{46.25f,55,41.2f,61.735f},{36.7f,38.89f,32.7f,30.87f}};
+            auto& bed=bank[ambience+act];bed.resize(loop.size());
             float phase=0;
             for(int i=0;i<int(loop.size());i++){
                 float t=i/float(rate),bar=fmodf(t,5);
@@ -172,9 +178,11 @@ struct Sound {
                 float note=phase*float(3+(i/(rate*5/8))%4);
                 float pluck=sinf(note)*expf(-fmodf(t,.625f)*8.5f);
                 float drone=(sinf(phase)+.32f*sinf(phase*1.506f)+.23f*sinf(phase*3.004f));
-                float blend=gate*(drone*635+pluck*(act==1?555:234));
+                float blend=0;
                 if(!engineLoop.empty())blend+=engineLoop[i%engineLoop.size()]*.112f*gate;
                 if(!air.empty()&&act!=2)blend+=air[i%air.size()]*(.071f+.063f*sinf(t*1.26f))*gate;
+                bed[i]=int16_t(clamp(blend,-14000.f,14000.f));
+                blend+=gate*(drone*635+pluck*(act==1?555:234));
                 loop[i]=int16_t(clamp(blend,-14000.f,14000.f));
             }
         }
@@ -199,6 +207,13 @@ struct Sound {
         engine->CreateSourceVoice(&rhythm,&fmt);
         engine->CreateSourceVoice(&heartBeat,&fmt);
         engine->CreateSourceVoice(&talk,&fmt);
+        if(musicOn&&!procedural){
+            stream=std::make_unique<soundtrack::Stream>();
+            if(!stream->init(engine.Get(),root/"assets"/"music")){
+                trace<<"Adaptive score unavailable, using procedural music"<<std::endl;
+                stream.reset();
+            }else trace<<"Adaptive score: ten stereo Vorbis cues at 44100 Hz"<<std::endl;
+        }
         int active=0;for(auto voice:voices)if(voice)active++;
         trace<<"XAudio2 voices "<<active<<" ambience "<<bool(wind)<<std::endl;
     }
@@ -214,10 +229,10 @@ struct Sound {
         float mix[2]={sqrtf(.5f*(1-x)),sqrtf(.5f*(1+x))};
         v->SetOutputMatrix(master,1,2,mix);
     }
-    void submit(const Game&g,bool paused){
+    void submit(Game&g,bool paused,float dt){
         if(!master)return;
         if(current!=g.act()){
-            current=g.act();play(wind,count+current,true);
+            current=g.act();if(wind)wind->SetVolume(0);play(wind,(stream?ambience:count)+current,true);
             if(rhythm)rhythm->SetVolume(0);
             if(heartBeat)heartBeat->SetVolume(0);
             play(rhythm,beat,true);play(heartBeat,heart,true);
@@ -226,8 +241,19 @@ struct Sound {
         float duck=k.caption>0?.55f:1.f;
         float wanted=k.combat>0?.48f+min(4,k.style.chain)*.063f:0;
         excitement=std::lerp(excitement,wanted,wanted>excitement?.043f:.014f);
-        if(wind)wind->SetVolume(!musicOn?0.f:paused?.21f:slow?.23f:duck*.91f);
-        if(rhythm)rhythm->SetVolume((paused||!musicOn||slow)?0.f:excitement*duck);
+        if(stream){
+            auto target=director.update(g,dt,paused,radio.Get()!=nullptr);
+            if(target.song!=song&&target.song>=0){
+                song=target.song;
+                g.musicTitle=song==8?"THE FURY":story::caps(soundtrack::names[song]);
+                trace<<"Music cue "<<soundtrack::names[song]<<" pressure "<<director.pressure<<std::endl;
+            }
+            if(!stream->submit(target)){
+                stream.reset();g.musicTitle.clear();play(wind,count+current,true);trace<<"Music fallback after streaming failure"<<std::endl;
+            }
+        }
+        if(wind)wind->SetVolume(!musicOn?0.f:stream?(paused?0.f:duck*.53f):paused?.21f:slow?.23f:duck*.91f);
+        if(rhythm)rhythm->SetVolume((paused||!musicOn||slow||stream)?0.f:excitement*duck);
         if(heartBeat)heartBeat->SetVolume(slow&&!paused?.69f:0);
         if(talk&&k.speechId&&k.speechId!=spoken&&k.spoke>=0){
             spoken=k.speechId;pan(talk,k.pan);talk->SetVolume(k.volume);play(talk,speech+k.spoke);
@@ -264,6 +290,7 @@ struct Sound {
         }
     }
     ~Sound(){
+        stream.reset();
         for(auto v:directional)if(v)v->DestroyVoice();
         for(auto v:voices)if(v)v->DestroyVoice();
         for(auto v:{wind,rhythm,heartBeat,talk})if(v)v->DestroyVoice();

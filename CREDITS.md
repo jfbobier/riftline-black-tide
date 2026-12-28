@@ -68,6 +68,25 @@ The adapted tactical suit, motion donor, arms and RX-8 source GLBs came from the
 
 Poly Haven distributes the [assets under CC0](https://polyhaven.com/license). Each set contains the original 2048 × 2048 diffuse map (`diff_2k`), DirectX normal map (`nor_dx_2k`) and 1024 × 1024 packed ambient occlusion, roughness and metallic channels (`arm_1k`). All nine JPEGs are in [assets](games/black-tide/assets). The engine generates mipmaps and applies color, wear, and wetness at render time.
 
+## Adaptive music
+
+Music by [Scott Buckley](https://www.scottbuckley.com.au/), used under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). The original tracks retain their license. The Riftline contributors selected excerpts, normalized loudness, joined the loop ends, encoded stereo Ogg Vorbis and synchronized transitions and filtering to the game. These game edits are offered under the same CC BY 4.0 license. The original procedural music remains available.
+
+| Cue | Original recording | Game file |
+|---|---|---|
+| Upper city / Exploration | [Intervention](https://www.scottbuckley.com.au/library/intervention/) | [intervention.ogg](games/black-tide/assets/music/intervention.ogg) |
+| Upper city / Alert | [Resonance](https://www.scottbuckley.com.au/library/resonance/) | [resonance.ogg](games/black-tide/assets/music/resonance.ogg) |
+| Upper city / Combat | [Simulacra](https://www.scottbuckley.com.au/library/simulacra/) | [simulacra.ogg](games/black-tide/assets/music/simulacra.ogg) |
+| Lower city / Exploration | [Machina](https://www.scottbuckley.com.au/library/machina/) | [machina.ogg](games/black-tide/assets/music/machina.ogg) |
+| Lower city / Alert | [Neon](https://www.scottbuckley.com.au/library/neon/) | [neon.ogg](games/black-tide/assets/music/neon.ogg) |
+| Lower city / Combat | [Red (No Vocals Alternative Mix)](https://www.scottbuckley.com.au/library/red/) | [red.ogg](games/black-tide/assets/music/red.ogg) |
+| Wreck / Exploration | [Descent](https://www.scottbuckley.com.au/library/descent/) | [descent.ogg](games/black-tide/assets/music/descent.ogg) |
+| Wreck / Alert | [Nightfall](https://www.scottbuckley.com.au/library/nightfall/) | [nightfall.ogg](games/black-tide/assets/music/nightfall.ogg) |
+| Wreck / Combat | [Monomyth – The Fury](https://www.scottbuckley.com.au/library/the-fury/) | [fury.ogg](games/black-tide/assets/music/fury.ogg) |
+| Completion | [Aphelion](https://www.scottbuckley.com.au/library/aphelion/) | [aphelion.ogg](games/black-tide/assets/music/aphelion.ogg) |
+
+The [source manifest](games/black-tide/assets/music/sources.json) records each audio master, SHA-256 and edit boundaries. Keep the [music credits](MUSIC-CREDITS.txt) with the game. For a YouTube video that includes the score, copy the relevant credits into the description. See [the composer's usage guidance](https://www.scottbuckley.com.au/library/using-this-music/).
+
 ## Sound recordings by Kenney
 
 | Pack | Files from the pack |

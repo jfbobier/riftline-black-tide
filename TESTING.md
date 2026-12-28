@@ -7,7 +7,7 @@ These are Windows x64 checks on the laptop's AMD Radeon 780M. Headset comfort, r
 ### Engine and tools
 
 * `build.cmd engine-check` configured the platform independently and passed the engine test. This exercises navigation, physics and parallel animation without loading any game files.
-* The main self-test passed 104 checks. The `--serial --self-test` run passed 103, omitting the worker participation assertion. Both campaign pilots matched the threaded results for time, distance, shots, alarm cuts, losses and final checkpoint. These checks compare behavior. They are not a speed comparison.
+* The adaptive score self-test passed 114 checks. The `--serial --self-test` run passed 113, omitting the worker participation assertion. Both campaign pilots matched the threaded results for time, distance, shots, alarm cuts, losses and final checkpoint. These checks compare behavior. They are not a speed comparison.
 * Checks include a Jolt fall and floor impact, retirement of articulated bodies and debris, parallel animation blending, step contact, RVO2 avoidance, a Detour path around cover, loading 48 binaural filters and checking the right-channel response for a source to the right.
 * [Forge](games/black-tide/README.md) found no isolated cells or missing Detour approaches in the 75 campaign stops. The three additional contracts passed inspection and scripted completion. The D3D12 desktop capture produced 60 images of these 15 stops.
 * Seed 81 with 12 candidates on Dead Current generated the same grid from Windows and Arch WSL. The generated contract survived Blender 5.3.1 build and export under WSL, matched the original text after normalizing line endings and passed a replay after export.
@@ -62,6 +62,12 @@ Pop-Location
 
 Each command starts a new log. Use `--capture --low` for 1280 × 720 images with reduced effects. The `--window-test` switch with `--desktop` or `--vr` runs about four seconds. Use `--stop=28` or `--stop=75` to switch scenes.
 
+## Adaptive score
+
+Run `Riftline.exe --self-test` for the music checks alongside the campaign. The suite exercises ten loop boundaries, sustained crossfire, the boss, victory, a lone shot, pause, ducking, Reflex and returning to an interrupted track. Live XAudio2 runs loaded the correct exploration cue at stops 1, 28 and 75. Simulated controller input moved the score to Simulacra, Red and The Fury respectively. The controller takes elapsed time and gameplay state. The music thread streams stereo PCM in 20 ms blocks to XAudio2 and retains each decoder position while its cue is silent. The procedural score remains available if a file fails to load.
+
+Use `Riftline.exe --score-preview` in a scratch working directory for a 108-second mix driven by scripted threat changes. This mode writes `score.f32` as 44.1 kHz interleaved stereo float PCM and records every transition in `Riftline.log`. It uses no audio device. The preview covers three 32-second scenarios and a 12-second resolution. Each scenario introduces a patrol at 8 seconds, incoming fire at 16 and Reflex at 20, then lets the encounter subside. A normal play session has no fixed music timeline.
+
 ## Reproduce the OpenXR checks
 
 Run `.\engine\harness\Verify.ps1 -Game -FourK` in the full Windows package. Run `.\engine\harness\Verify.ps1` in the standalone engine package. See [the harness guide](engine/harness/README.md) for per-case commands and diagnostics.
@@ -70,6 +76,6 @@ The original simulator retained D3D11 preview resources and D3D12 quad pipeline 
 
 ## Gameplay preview
 
-[Showcase.cpp](games/black-tide/tools/Showcase.cpp) records the six lessons at a fixed simulation step of 1/30 second. The pilot moves, aims, fires, uses powers and advances after each passed lesson. The training arena places the targets. The 41.6-second Kinetics preview contains 1,249 frames at 1920 × 1080. Video cadence is independent of real-time performance.
+[Showcase.cpp](games/black-tide/tools/Showcase.cpp) records the six lessons at a fixed simulation step of 1/30 second. The pilot moves, aims, fires, uses powers and advances after each passed lesson. The training arena places the targets. The 41.6-second Kinetics preview contains 1,249 frames at 1920 × 1080. Video cadence is independent of real-time performance. The published v0.2.0 video predates the adaptive score. New recordings use the live game's music director offline. See [music attribution](MUSIC-CREDITS.txt) before sharing.
 
 Run [Record-Preview.cmd](tools/Record-Preview.cmd) from an empty working directory with at least 15 GB free, MSVC, the Windows SDK and an FFmpeg build with libx264 and AAC. If FFmpeg is outside the command path, set `RIFT_FFMPEG` to its full path. The script creates a helper, raw RGBA and PCM files, a log and a 1920 × 1080 MP4 at 30 frames per second. Playing and rebuilding the game require no FFmpeg installation.
