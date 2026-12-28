@@ -1,6 +1,6 @@
-# RIFTLINE · BLACK TIDE · OVERDRIVE
+# Riftline Engine · Black Tide
 
-**[Download the Windows x64 game](https://github.com/jfbobier/riftline-black-tide/releases/latest/download/Riftline-Black-Tide-Overdrive-Windows-x64.zip)** · [Gameplay video, 42 s](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.1.0/Black-Tide-Overdrive-Gameplay.mp4) · [Controls](#controls) · [Build from source](#build-and-modify) · [Credits](CREDITS.md)
+[Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
 
 **A solo bounty hunt for Windows x64, OpenXR and desktop.** You are Finch. Iron Civic is offering 80,000 credits for Elias Voss, the man who flooded Pier Nine. Find the pilot who carried him out. Watch what happens to the empty buildings.
 
@@ -8,9 +8,25 @@
 
 Shoot into the wall behind a patrol, step sideways and recall the rounds through their backs. Catch a bolt with your other hand and send it back through a window. Bring a lieutenant in alive for triple the pay.
 
-The three-act campaign has 15 missions and 75 checkpoints. It runs on a custom C++20 and Direct3D 11 engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
+The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
-For a ready-to-play copy, choose the **Windows x64 ZIP** on the [Releases page](https://github.com/jfbobier/riftline-black-tide/releases). GitHub's automatic source archives and a Git clone include the assets and build tools. Run `build.cmd` there to compile the game. The [test notes](TESTING.md) cover the simulator, measured runs and remaining hardware checks.
+**Kinetics development build.** Extract the complete Windows package before starting a launcher. If you have the source alone, run `build.cmd` from the repository root. The [earlier public release](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.1.0) predates this engine split.
+
+## Three field contracts
+
+![In-game views of the three contracts](docs/contracts.jpg)
+
+Each of these side missions has five new stops and its own ending. Run the corresponding **Laptop** or **OpenXR** launcher. They leave campaign saves alone.
+
+| Contract | Setting | Opening move |
+|---|---|---|
+| Dead Current | Upper city pump district | Isolate the grid before the district floods. |
+| The Last Fare | Lower city night market | Forge a transit pass and follow the passenger trail. |
+| Black Relay | Wreck | Trace the distress signal aboard the ship. |
+
+Try pulling a rifle away from a guard near a staircase. Watch the other mercenaries change lanes and listen for a callout. Defeated enemies fall against the steps, and shots leave physical casings. Navigation and crowd steering use Recast, Detour and RVO2. Animation uses ozz and leg placement. Jolt handles linked bodies and fragments.
+
+To create another mission without compiling, start with [the command-line authoring guide](games/black-tide/README.md). It also explains how to run the tools in WSL.
 
 ## Start with the gauntlet
 
@@ -44,7 +60,7 @@ Each of the 15 missions connects five objectives. One section per mission now us
 
 Guards are in place before you arrive. A rifleman can duck behind cargo, peek out, fire and withdraw. Other mercenaries and androids take separate routes around obstacles and try to get behind you. You can slip past enemies. The firing lanes go both ways, so use the stacked cargo, service buildings and partitions as cover. Low barriers stop movement but leave your head exposed.
 
-An optional alarm box sits beside the crossing. Move close and press **A** on the right controller or **E** on desktop to disable it and earn 150 credits. Crossing with the alarm active alerts the yard squad. Disabling it leaves the guards able to spot you, hear nearby shots and warn one another. The red side warnings signal imminent off-axis fire. In the towers, ABOVE or BELOW indicates a difference of more than two metres. On stereo outputs, alerts, enemy weapon cues and footsteps are panned from the source at the time of the sound.
+An optional alarm box sits beside the crossing. Move close and press **A** on the right controller or **E** on desktop to disable it and earn 150 credits. Crossing with the alarm active alerts the yard squad. Disabling it leaves the guards able to spot you, hear nearby shots and warn one another. The red side warnings signal imminent off-axis fire. In the towers, ABOVE or BELOW indicates a difference of more than two metres. Headphone mode uses a bank of 48 directional filters baked offline with Steam Audio. Use `--speakers` for standard panning.
 
 The **Visit Kite Market** launchers still take you to Lantern Loft at stop 27. Use the **Cross Kite Market** launchers for Recorder Den or run either command below.
 
@@ -63,9 +79,9 @@ Overdrive reads earlier BLACKTIDE1 saves. To continue an old game, close both ga
 
 ## Play
 
-Extract **the entire folder** to a writable location. Keep the executable, OpenXR loader, `assets` and `src` together. The game reads the shader source and materials on launch. The build runs offline.
+Extract **the entire folder** to a writable location. Keep the executable, OpenXR loader, `games` and `engine` folders together. The game reads the shader source and materials on launch. The build runs offline.
 
-For Vision Pro, establish your existing PCVR connection first. Select its audio output in Windows. Check that the Windows OpenXR runtime exposes the headset and both tracked controllers, then use **Play OpenXR - Native.cmd**. The renderer follows the runtime's suggested D3D11 adapter, per-eye fields of view, predicted poses and resolution. The game uses OpenXR directly. The headset bridge and refresh rate are managed by your runtime.
+For Vision Pro, establish your existing PCVR connection first. Select its audio output in Windows. Check that the Windows OpenXR runtime exposes the headset and both tracked controllers, then use **Play OpenXR - Native.cmd**. The renderer follows the runtime's suggested adapter, per-eye fields of view, predicted poses and resolution. The game uses OpenXR directly. The headset bridge and refresh rate are managed by your runtime.
 
 | Launcher | Rendering |
 |---|---|
@@ -73,6 +89,8 @@ For Vision Pro, establish your existing PCVR connection first. Select its audio 
 | Play OpenXR - Native.cmd | 100% of the runtime's recommended dimensions, full effects |
 | Play OpenXR - Balanced.cmd | 82% per dimension, full effects |
 | Play OpenXR - Performance.cmd | 66% per dimension, simpler shadows and wet surfaces, no screen-space ambient occlusion or edge filter |
+| Play OpenXR - DX12.cmd | Experimental Direct3D 12 OpenXR session with D3D11On12 rendering |
+| Play Desktop - DX12.cmd | Experimental Direct3D 12 desktop swapchain |
 | Play Desktop.cmd | Mouse and keyboard, up to 1600 × 900 |
 | Play Desktop - Laptop.cmd | Lighter desktop mode, up to 1152 × 648 |
 
@@ -232,13 +250,15 @@ Briefings appear at mission starts. Pause to review the current objective or clu
 
 A 100 Hz display allows 10 ms per frame. Leave room for encoding, transport and composition. The game logs the adapter, runtime, render resolution, median and 95th percentile GPU times in `Riftline.log`. These GPU measurements cover the game's drawing work, including both eyes and the preview when active. End-to-end headset performance needs measurement on your own setup.
 
-If you miss frame time, try Balanced and then Performance. For a custom scale run `.\Riftline.exe --vr --scale=0.75`. Scale ranges from 0.25 to 1.40 per dimension within runtime limits. The Windows runtime must expose two views and `XR_KHR_D3D11_enable`. The game leaves runtime registration untouched.
+If you miss frame time, try Balanced and then Performance. For a custom scale run `.\Riftline.exe --vr --scale=0.75`. Scale ranges from 0.25 to 1.40 per dimension within runtime limits. The default path needs two views and `XR_KHR_D3D11_enable`. With `--dx12` the engine requests `XR_KHR_D3D12_enable` and falls back to D3D11 if that extension is absent. The D3D12 device and command queue own the swapchain images. D3D11On12 wraps them for the existing renderer. This path is experimental and does not require DXR. The game leaves runtime registration untouched.
 
 ## Build and modify
 
-Use an x64 MSVC C++20 toolchain and a Windows 10 or 11 SDK. Close the executable, then run `.\build.cmd`. The script locates the compiler with vswhere or uses an existing x64 Native Tools prompt. The offline build replaces `Riftline.exe`. No separate game engine is required.
+Install the x64 MSVC C++20 toolchain, a Windows 10 or 11 SDK and the Visual Studio C++ CMake tools including Ninja. Close the executable, then run `.\build.cmd`. The script locates the compiler with vswhere or uses an existing x64 Native Tools prompt. The offline build replaces `Riftline.exe`. Use `build.cmd engine-check` to build and exercise the engine in isolation. `RIFT_JOBS` sets build concurrency (default 6) and `RIFT_BUILD` sets the build directory. The engine and game are separate CMake targets in one repository.
 
-| Files in src | Responsibility |
+[Engine sources](engine/) include the OpenXR and Direct3D devices, graphics timing, job scheduler, geometry, navigation, animation, lighting volumes, physics and spatial filters. [Black Tide](games/black-tide/) supplies the game loop, scene renderer, combat, narrative, content and tools. All Python commands below run from the repository root. Python is optional for authoring.
+
+| Source files under the two targets | Responsibility |
 |---|---|
 | main.cpp, vr.hpp | Win32, launch modes, OpenXR views and input, haptics |
 | story.hpp, game.hpp, replay.hpp | Script, combat, checkpoints and campaign tests |
@@ -256,15 +276,15 @@ Use an x64 MSVC C++20 toolchain and a Windows 10 or 11 SDK. Close the executable
 
 ### Editing floor plans
 
-[The crossing table](src/crossing.hpp) selects 15 stops by their one-based number. The entry bank, bridge centre depth, floor spacing, bridge width, lobby position and cover variant are set per stop. Define openings and solids alongside walkable anchors in `Towers::build`. Rendering in [skywalk.hpp](src/skywalk.hpp) follows the same dimensions. Positions passed to the walker include height at the feet. A vertical graph link needs a connecting stair. A ray uses the actual floor slabs, sills and treads.
+[The crossing table](games/black-tide/src/crossing.hpp) selects 15 stops by their one-based number. The entry bank, bridge centre depth, floor spacing, bridge width, lobby position and cover variant are set per stop. Define openings and solids alongside walkable anchors in `Towers::build`. Rendering in [skywalk.hpp](games/black-tide/src/skywalk.hpp) follows the same dimensions. Positions passed to the walker include height at the feet. A vertical graph link needs a connecting stair. A ray uses the actual floor slabs, sills and treads.
 
-[The route table](src/districts.hpp) supplies all 75 district names and the base layouts. A crossing overrides the central footprint for its stop. Each string has five or six rows with seven cells per row. Each row spans 4.8 m along the route. A column spans 2.56 m. Spaces separate rows. The first row is nearest the entrance. Use a dot for street, `i` for an interior, `c` for a service counter, `#` for solid structure and `o` for a shaft. The plus sign marks a high deck and `I` is an upper room. Use `^` and `v` for stairs rising or descending along the route, `a` and `b` for interior flights, `>>` or `<<` for a flight rising sideways across two columns. Rebuild and run `Riftline.exe --self-test` after changing a plan.
+[The route table](games/black-tide/src/districts.hpp) supplies all 75 district names and the base layouts. A crossing overrides the central footprint for its stop. Each string has five or six rows with seven cells per row. Each row spans 4.8 m along the route. A column spans 2.56 m. Spaces separate rows. The first row is nearest the entrance. Use a dot for street, `i` for an interior, `c` for a service counter, `#` for solid structure and `o` for a shaft. The plus sign marks a high deck and `I` is an upper room. Use `^` and `v` for stairs rising or descending along the route, `a` and `b` for interior flights, `>>` or `<<` for a flight rising sideways across two columns. Rebuild and run `Riftline.exe --self-test` after changing a plan.
 
 The renderer prepares the next section's mesh and light field on a worker thread. It uploads both on the rendering thread before the crossing if they are ready. A sealed seven-metre passage overlaps the two sections. The player and tracked poses change local coordinates together in the passage. Save files retain the last checkpoint and inventory. They do not record an exact position in a room.
 
 ### Lighting and shadow quality
 
-The two eyes share the same scene, world light grid and light-space shadow maps. At each checkpoint, the game estimates static emitter area and solid coverage in a 52 × 32 × 224 volume. Sixteen propagation steps spread colored energy through adjacent 40 cm cells. Imported fixtures use approximate lighting and occlusion volumes. Nearby surfaces, the cast and the mist sample this grid. This diffuse approximation cannot resolve objects smaller than a cell. Moving lights and actor shadows use separate direct lighting.
+The two eyes share the same scene, world light grid and light-space shadow maps. At each checkpoint, the game estimates static emitter area and solid coverage in a 52 × 32 × 224 volume. Sixteen propagation steps spread colored energy through adjacent 40 cm cells. Imported fixtures use approximate lighting and occlusion volumes. Nearby surfaces, the cast and the mist sample this grid. This diffuse approximation cannot resolve objects smaller than a cell. At 80 cm spacing, 14 sky rays estimate the dominant incoming direction and visibility. At full quality a seven-sample visibility ray through the blocker field attenuates nearby moving lights. Both eyes use the same volume. This is voxel ray marching. The sun and spotlights still use depth maps.
 
 At full quality, a 3072² sun depth map and a blocker search control the width of the shadow penumbra. Two 1024² depth maps follow the active pair of market floodlights and are refreshed every frame to capture moving bodies. Fog integrates shadow visibility to the nearest surface. Each eye has a half-resolution planar reflection, rain ripples and a roughness-dependent filter. Screen-space ambient occlusion and HDR bloom finish the image. The Performance and Laptop presets use a 1536² sun map, a smaller fixed filter and simplified reflections. They skip the two additional shadow maps and screen-space occlusion.
 
@@ -272,13 +292,13 @@ The light grid can leak around thin walls. Projected shadows and screen-space ef
 
 ### Rebuilding the voices
 
-The English source lines are in `src/chatter.inc`. Use Python 3.11 with `piper-tts==1.3.0` and NumPy in a virtual environment. Have FFmpeg with libvorbis on PATH. Download [en_US-libritts-high.onnx and its .onnx.json](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts/high) into the same directory, then pass the ONNX file as the argument to `python tools/BakeVoices.py`. Use a scratch copy if keeping the shipped recordings. Piper uses stochastic synthesis, so regenerated clips can differ. Recompile after changing the dialogue. Credits, license and model checksums are in [CREDITS.md](CREDITS.md#english-combat-voices).
+The English source lines are in `games/black-tide/src/chatter.inc`. Use Python 3.11 with `piper-tts==1.3.0` and NumPy in a virtual environment. Have FFmpeg with libvorbis on PATH. Download [en_US-libritts-high.onnx and its .onnx.json](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts/high) into the same directory, then pass the ONNX file as the argument to `python games/black-tide/tools/BakeVoices.py`. Use a scratch copy if keeping the shipped recordings. Piper uses stochastic synthesis, so regenerated clips can differ. Recompile after changing the dialogue. Credits, license and model checksums are in [CREDITS.md](CREDITS.md#english-combat-voices).
 
 ### Rebuilding the models
 
-The compiled pack and the original GLB files are included. No model conversion is needed to play or to compile the game. To change them, use Python 3 with NumPy and Pillow, then run `python tools/Bake.py` from the game folder. It reads `assets/actors/source` and regenerates `models.rig` and twelve pairs of material maps in `assets/actors`. The script is specific to the included models and skeletons. Use `--geometry-only` to leave the maps untouched. The renderer reads these files on its next launch.
+The compiled pack and the original GLB files are included. No model conversion is needed to play or to compile the game. To change them, use Python 3 with NumPy and Pillow, then run `python games/black-tide/tools/Bake.py` from the repository root. It reads `games/black-tide/assets/actors/source` and regenerates `models.rig` and twelve pairs of material maps in `games/black-tide/assets/actors`. The script is specific to the included models and skeletons. Use `--geometry-only` to leave the maps untouched. The renderer reads these files on its next launch.
 
-Run `python tools/BuildCity.py` to rebuild the separate scenery library. It reads the GLBs in `assets/city/source` and generates `streets.bin` and 22 texture pairs in `assets/city`. Its catalog lists model dimensions in metres. Keep the order synchronized with the `Kind` enum in `src/streets.hpp`. The `--geometry-only` option works for this converter too.
+Run `python games/black-tide/tools/BuildCity.py` to rebuild the separate scenery library. It reads the GLBs in `games/black-tide/assets/city/source` and generates `streets.bin` and 22 texture pairs in `games/black-tide/assets/city`. Its catalog lists model dimensions in metres. Keep the order synchronized with the `Kind` enum in `games/black-tide/src/streets.hpp`. The `--geometry-only` option works for this converter too.
 
 The environments use [22 CC0 models with source files](CREDITS.md#city-edition-environments). The original game and engine code remain MIT-licensed. The HD art includes CC BY 4.0 material. Keep the creator credits, source links and license notices when sharing builds or derivatives.
 

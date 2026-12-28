@@ -1,8 +1,16 @@
 diff --git a/src/runtime.cpp b/src/runtime.cpp
-index 786fc6d..4f6c083 100644
 --- a/src/runtime.cpp
 +++ b/src/runtime.cpp
-@@ -3689,6 +3689,20 @@ static XrResult XRAPI_PTR xrDestroyInstance_runtime(XrInstance instance) {
+@@ -1606,6 +1606,8 @@
+     s.previewSrvHeap.Reset();
+     for (auto& pso : s.previewPSO) pso.Reset();
+     s.previewRootSig.Reset();
++    for (auto& pso : s.previewQuadPSO) pso.Reset();
++    s.previewQuadRootSig.Reset();
+     s.previewSrvSlot = 0;
+     s.crossQueueFence.Reset();
+     s.crossQueueFenceValue = 0;
+@@ -3689,6 +3691,20 @@ static XrResult XRAPI_PTR xrDestroyInstance_runtime(XrInstance instance) {
          if (rt::g_session.handle != XR_NULL_HANDLE) {
              xrDestroySession_runtime(rt::g_session.handle);
          }

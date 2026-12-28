@@ -6,34 +6,34 @@ The campaign, characters, dialogue, original procedural geometry, vector letteri
 
 ## City edition environments
 
-Mint published each of these 22 models under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each title links to the individual source page. The local GLB links point to the unmodified downloads with embedded textures. The material index is the filename prefix in [assets/city](assets/city). The resolution column gives the edge length in pixels of the converted square maps.
+Mint published each of these 22 models under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each title links to the individual source page. The local GLB links point to the unmodified downloads with embedded textures. The material index is the filename prefix in [games/black-tide/assets/city](games/black-tide/assets/city). The resolution column gives the edge length in pixels of the converted square maps.
 
 | Index | Model by Mint | Source file | Resolution |
 |---:|---|---|---:|
-| 0 | [Japanese Ramen Shop](https://mint.gg/free-3d-models/japanese-ramen-shop) | [GLB](assets/city/source/japanese-ramen-shop.glb) | 2048 |
-| 1 | [Ramen Shop Interior](https://mint.gg/free-3d-models/ramen-shop-interior) | [GLB](assets/city/source/ramen-shop-interior.glb) | 2048 |
-| 2 | [Japanese Convenience Store](https://mint.gg/free-3d-models/japanese-convenience-store) | [GLB](assets/city/source/japanese-convenience-store.glb) | 1536 |
-| 3 | [Chinese Restaurant](https://mint.gg/free-3d-models/chinese-restaurant) | [GLB](assets/city/source/chinese-restaurant.glb) | 1536 |
-| 4 | [Indonesian Warung Stall](https://mint.gg/free-3d-models/indonesian-warung-stall) | [GLB](assets/city/source/indonesian-warung-stall.glb) | 1536 |
-| 5 | [Indian Kirana Grocery Shop](https://mint.gg/free-3d-models/indian-kirana-grocery-shop) | [GLB](assets/city/source/indian-kirana-grocery-shop.glb) | 1536 |
-| 6 | [Indian Market Shop Row](https://mint.gg/free-3d-models/indian-market-shop-row) | [GLB](assets/city/source/indian-market-shop-row.glb) | 1024 |
-| 7 | [Cyberpunk City Building](https://mint.gg/free-3d-models/cyberpunk-city-building) | [GLB](assets/city/source/cyberpunk-city-building.glb) | 1024 |
-| 8 | [Hong Kong Apartment Tower](https://mint.gg/free-3d-models/hong-kong-apartment-tower) | [GLB](assets/city/source/hong-kong-apartment-tower.glb) | 1536 |
-| 9 | [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) | [GLB](assets/city/source/glass-skyscraper-tower.glb) | 1024 |
-| 10 | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) | [GLB](assets/city/source/modern-office-skyscraper.glb) | 1024 |
-| 11 | [Cyberpunk City Block](https://mint.gg/free-3d-models/cyberpunk-city-block) | [GLB](assets/city/source/cyberpunk-city-block.glb) | 1024 |
-| 12 | [Cyberpunk Motorcycle](https://mint.gg/free-3d-models/cyberpunk-motorcycle) | [GLB](assets/city/source/cyberpunk-motorcycle.glb) | 1536 |
-| 13 | [Sci-Fi Hover Car](https://mint.gg/free-3d-models/sci-fi-hover-car) | [GLB](assets/city/source/sci-fi-hover-car.glb) | 768 |
-| 14 | [Outdoor Vending Machine](https://mint.gg/free-3d-models/outdoor-vending-machine) | [GLB](assets/city/source/outdoor-vending-machine.glb) | 1024 |
-| 15 | [Street Electrical Box](https://mint.gg/free-3d-models/street-electrical-box) | [GLB](assets/city/source/street-electrical-box.glb) | 1024 |
-| 16 | [Outdoor AC Condenser](https://mint.gg/free-3d-models/outdoor-ac-condenser) | [GLB](assets/city/source/outdoor-ac-condenser.glb) | 768 |
-| 17 | [Sci-Fi Antenna Dish](https://mint.gg/free-3d-models/sci-fi-antenna-dish) | [GLB](assets/city/source/sci-fi-antenna-dish.glb) | 1024 |
-| 18 | [Sci-Fi Cargo Crate](https://mint.gg/free-3d-models/sci-fi-cargo-crate) | [GLB](assets/city/source/sci-fi-cargo-crate.glb) | 1024 |
-| 19 | [Sci-Fi Cryo Pod](https://mint.gg/free-3d-models/sci-fi-cryo-pod) | [GLB](assets/city/source/sci-fi-cryo-pod.glb) | 1536 |
-| 20 | [Sci-Fi Computer Terminal](https://mint.gg/free-3d-models/sci-fi-computer-terminal) | [GLB](assets/city/source/sci-fi-computer-terminal.glb) | 1024 |
-| 21 | [Sci-Fi Airlock Door](https://mint.gg/free-3d-models/sci-fi-airlock-door) | [GLB](assets/city/source/sci-fi-airlock-door.glb) | 1024 |
+| 0 | [Japanese Ramen Shop](https://mint.gg/free-3d-models/japanese-ramen-shop) | [GLB](games/black-tide/assets/city/source/japanese-ramen-shop.glb) | 2048 |
+| 1 | [Ramen Shop Interior](https://mint.gg/free-3d-models/ramen-shop-interior) | [GLB](games/black-tide/assets/city/source/ramen-shop-interior.glb) | 2048 |
+| 2 | [Japanese Convenience Store](https://mint.gg/free-3d-models/japanese-convenience-store) | [GLB](games/black-tide/assets/city/source/japanese-convenience-store.glb) | 1536 |
+| 3 | [Chinese Restaurant](https://mint.gg/free-3d-models/chinese-restaurant) | [GLB](games/black-tide/assets/city/source/chinese-restaurant.glb) | 1536 |
+| 4 | [Indonesian Warung Stall](https://mint.gg/free-3d-models/indonesian-warung-stall) | [GLB](games/black-tide/assets/city/source/indonesian-warung-stall.glb) | 1536 |
+| 5 | [Indian Kirana Grocery Shop](https://mint.gg/free-3d-models/indian-kirana-grocery-shop) | [GLB](games/black-tide/assets/city/source/indian-kirana-grocery-shop.glb) | 1536 |
+| 6 | [Indian Market Shop Row](https://mint.gg/free-3d-models/indian-market-shop-row) | [GLB](games/black-tide/assets/city/source/indian-market-shop-row.glb) | 1024 |
+| 7 | [Cyberpunk City Building](https://mint.gg/free-3d-models/cyberpunk-city-building) | [GLB](games/black-tide/assets/city/source/cyberpunk-city-building.glb) | 1024 |
+| 8 | [Hong Kong Apartment Tower](https://mint.gg/free-3d-models/hong-kong-apartment-tower) | [GLB](games/black-tide/assets/city/source/hong-kong-apartment-tower.glb) | 1536 |
+| 9 | [Glass Skyscraper Tower](https://mint.gg/free-3d-models/glass-skyscraper-tower) | [GLB](games/black-tide/assets/city/source/glass-skyscraper-tower.glb) | 1024 |
+| 10 | [Modern Office Skyscraper](https://mint.gg/free-3d-models/modern-office-skyscraper) | [GLB](games/black-tide/assets/city/source/modern-office-skyscraper.glb) | 1024 |
+| 11 | [Cyberpunk City Block](https://mint.gg/free-3d-models/cyberpunk-city-block) | [GLB](games/black-tide/assets/city/source/cyberpunk-city-block.glb) | 1024 |
+| 12 | [Cyberpunk Motorcycle](https://mint.gg/free-3d-models/cyberpunk-motorcycle) | [GLB](games/black-tide/assets/city/source/cyberpunk-motorcycle.glb) | 1536 |
+| 13 | [Sci-Fi Hover Car](https://mint.gg/free-3d-models/sci-fi-hover-car) | [GLB](games/black-tide/assets/city/source/sci-fi-hover-car.glb) | 768 |
+| 14 | [Outdoor Vending Machine](https://mint.gg/free-3d-models/outdoor-vending-machine) | [GLB](games/black-tide/assets/city/source/outdoor-vending-machine.glb) | 1024 |
+| 15 | [Street Electrical Box](https://mint.gg/free-3d-models/street-electrical-box) | [GLB](games/black-tide/assets/city/source/street-electrical-box.glb) | 1024 |
+| 16 | [Outdoor AC Condenser](https://mint.gg/free-3d-models/outdoor-ac-condenser) | [GLB](games/black-tide/assets/city/source/outdoor-ac-condenser.glb) | 768 |
+| 17 | [Sci-Fi Antenna Dish](https://mint.gg/free-3d-models/sci-fi-antenna-dish) | [GLB](games/black-tide/assets/city/source/sci-fi-antenna-dish.glb) | 1024 |
+| 18 | [Sci-Fi Cargo Crate](https://mint.gg/free-3d-models/sci-fi-cargo-crate) | [GLB](games/black-tide/assets/city/source/sci-fi-cargo-crate.glb) | 1024 |
+| 19 | [Sci-Fi Cryo Pod](https://mint.gg/free-3d-models/sci-fi-cryo-pod) | [GLB](games/black-tide/assets/city/source/sci-fi-cryo-pod.glb) | 1536 |
+| 20 | [Sci-Fi Computer Terminal](https://mint.gg/free-3d-models/sci-fi-computer-terminal) | [GLB](games/black-tide/assets/city/source/sci-fi-computer-terminal.glb) | 1024 |
+| 21 | [Sci-Fi Airlock Door](https://mint.gg/free-3d-models/sci-fi-airlock-door) | [GLB](games/black-tide/assets/city/source/sci-fi-airlock-door.glb) | 1024 |
 
-[BuildCity.py](tools/BuildCity.py) fits the models to world scale, transforms normals, calculates tangents and packs indexed triangles, color, normal, roughness and metallic maps. The converter omits the condenser's secondary transparent grille. [streets.hpp](src/streets.hpp) places and animates the meshes. The shader adds surface variation, emissive regions and weathering. Signs, shop fittings, lighting, rails, infrastructure, hovercar trim and original lettering are part of the game's MIT-licensed work.
+[BuildCity.py](games/black-tide/tools/BuildCity.py) fits the models to world scale, transforms normals, calculates tangents and packs indexed triangles, color, normal, roughness and metallic maps. The converter omits the condenser's secondary transparent grille. [streets.hpp](games/black-tide/src/streets.hpp) places and animates the meshes. The shader adds surface variation, emissive regions and weathering. Signs, shop fittings, lighting, rails, infrastructure, hovercar trim and original lettering are part of the game's MIT-licensed work.
 
 ### Lighting design references
 
@@ -41,7 +41,7 @@ Epic's explanations of [emissive lighting in Lumen](https://dev.epicgames.com/do
 
 ## HD models and animation
 
-The new source models are in [assets/actors/source](assets/actors/source). [Bake.py](tools/Bake.py) converts them to a D3D11 vertex and animation pack plus tangent-space texture sets. The following credits apply to the original files and to the corresponding parts of their adaptations. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) materials retain their attribution requirements. The [full license text](assets/actors/source/cc-by.txt) is included.
+The new source models are in [games/black-tide/assets/actors/source](games/black-tide/assets/actors/source). [Bake.py](games/black-tide/tools/Bake.py) converts them to a D3D11 vertex and animation pack plus tangent-space texture sets. The following credits apply to the original files and to the corresponding parts of their adaptations. [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) materials retain their attribution requirements. The [full license text](games/black-tide/assets/actors/source/cc-by.txt) is included.
 
 | Contribution | Artist and source | Terms and changes |
 |---|---|---|
@@ -56,7 +56,7 @@ The new source models are in [assets/actors/source](assets/actors/source). [Bake
 | Motion donor | BAMEN, [FREE Military Soldier RIGGED](https://sketchfab.com/3d-models/free-military-soldier-rigged-e9c56308a67d4a3db62e914fafa4d198) | CC BY 4.0. Used the donor skeleton to transfer motion including a retargeted fall from the supplied death clip. The source GLB also contains clips adapted from the [Quaternius](https://quaternius.com/) Universal Animation Library 1 and 2 Standard sets, CC0. |
 | Walking and crouching | Ian Mason, Sebastian Starke and Taku Komura, [100STYLE Dataset](https://zenodo.org/records/8127870) | CC BY 4.0. The donor has extracted, looped and retargeted motions. We resampled forward and lateral steps and adapted the joint trajectories to both enemy types. |
 
-The adapted tactical suit, motion donor, arms and RX-8 source GLBs came from the [3d-fps model directory at revision a8ae6dc](https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models), including work from [Operation Steel Tide](https://github.com/AetherRadar/operation-steel-tide). See the [3d-fps notice](assets/actors/source/3d-fps-license.txt) and [Operation Steel Tide notice](assets/actors/source/steel-license.txt). The arm export was renamed `hands.glb`. Those projects' MIT notices apply to their respective original contributions. The separately credited source artwork keeps its own license.
+The adapted tactical suit, motion donor, arms and RX-8 source GLBs came from the [3d-fps model directory at revision a8ae6dc](https://github.com/cktang88/3d-fps/tree/a8ae6dc11cb0cd89e75b234fda37de2d0987c499/public/assets/models), including work from [Operation Steel Tide](https://github.com/AetherRadar/operation-steel-tide). See the [3d-fps notice](games/black-tide/assets/actors/source/3d-fps-license.txt) and [Operation Steel Tide notice](games/black-tide/assets/actors/source/steel-license.txt). The arm export was renamed `hands.glb`. Those projects' MIT notices apply to their respective original contributions. The separately credited source artwork keeps its own license.
 
 ## Scanned materials
 
@@ -66,26 +66,26 @@ The adapted tactical suit, motion donor, arms and RX-8 source GLBs came from the
 | [Concrete Wall 008](https://polyhaven.com/a/concrete_wall_008) | Charlotte Baglioni, photography · Dario Barresi, processing | `concrete_wall_008` |
 | [Brushed Concrete](https://polyhaven.com/a/brushed_concrete) | Dimitrios Savva, photography · Dario Barresi, processing | `brushed_concrete` |
 
-Poly Haven distributes the [assets under CC0](https://polyhaven.com/license). Each set contains the original 2048 × 2048 diffuse map (`diff_2k`), DirectX normal map (`nor_dx_2k`) and 1024 × 1024 packed ambient occlusion, roughness and metallic channels (`arm_1k`). All nine JPEGs are in [assets](assets). The engine generates mipmaps and applies color, wear, and wetness at render time.
+Poly Haven distributes the [assets under CC0](https://polyhaven.com/license). Each set contains the original 2048 × 2048 diffuse map (`diff_2k`), DirectX normal map (`nor_dx_2k`) and 1024 × 1024 packed ambient occlusion, roughness and metallic channels (`arm_1k`). All nine JPEGs are in [assets](games/black-tide/assets). The engine generates mipmaps and applies color, wear, and wetness at render time.
 
 ## Sound recordings by Kenney
 
 | Pack | Files from the pack |
 |---|---|
-| [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) · [license](assets/audio/kenney-impact-sounds-license.txt) | `impactMetal_heavy_000`, `impactPlate_light_000` |
-| [Sci-Fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds) · [license](assets/audio/kenney-sci-fi-sounds-license.txt) | `computerNoise_000`, `explosionCrunch_000`, `forceField_000`, `laserLarge_000`, `laserSmall_000`, `lowFrequency_explosion_000`, `spaceEngine_000`, `spaceEngineLow_000`, `thrusterFire_000` |
+| [Impact Sounds 1.0](https://kenney.nl/assets/impact-sounds) · [license](games/black-tide/assets/audio/kenney-impact-sounds-license.txt) | `impactMetal_heavy_000`, `impactPlate_light_000` |
+| [Sci-Fi Sounds 1.0](https://kenney.nl/assets/sci-fi-sounds) · [license](games/black-tide/assets/audio/kenney-sci-fi-sounds-license.txt) | `computerNoise_000`, `explosionCrunch_000`, `forceField_000`, `laserLarge_000`, `laserSmall_000`, `lowFrequency_explosion_000`, `spaceEngine_000`, `spaceEngineLow_000`, `thrusterFire_000` |
 
-The selected Ogg files came from the [GeorgeQLe asset mirror](https://github.com/GeorgeQLe/assets-sfx-combat) and are included in [assets/audio/source](assets/audio/source). The game decodes the original Vorbis files on launch and resamples up to five seconds of each into a mono 44.1 kHz mixing bank. [The mixer](src/audio.hpp) changes pitch and levels, combines effects with synthesized transients, and layers the loops with three musical patterns. The optional radio reader uses an installed Windows speech voice.
+The selected Ogg files came from the [GeorgeQLe asset mirror](https://github.com/GeorgeQLe/assets-sfx-combat) and are included in [games/black-tide/assets/audio/source](games/black-tide/assets/audio/source). The game decodes the original Vorbis files on launch and resamples up to five seconds of each into a mono 44.1 kHz mixing bank. [The mixer](games/black-tide/src/audio.hpp) changes pitch and levels, combines effects with synthesized transients, and layers the loops with three musical patterns. The optional radio reader uses an installed Windows speech voice.
 
 ## English combat voices
 
-The 59 Ogg clips in [assets/voices](assets/voices) use original English dialogue from [chatter.inc](src/chatter.inc). The sound adaptations are offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. When redistributing them, retain this attribution and mark subsequent changes.
+The 59 Ogg clips in [games/black-tide/assets/voices](games/black-tide/assets/voices) use original English dialogue from [chatter.inc](games/black-tide/src/chatter.inc). The sound adaptations are offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. When redistributing them, retain this attribution and mark subsequent changes.
 
 * **Riftline · Black Tide · Overdrive** — synthesized voices, script, direction, radio treatment, synthetic android effects and mixing. The original scripts and processing code are MIT-licensed.
 * **Piper en_US-libritts-high** — [voice model, configuration and maintainers](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts/high) and [training notes](https://huggingface.co/rhasspy/piper-voices/blob/main/en/en_US/libritts/high/MODEL_CARD). The speaker IDs are 3, 7, 4, 5, 10 and 20. These generated lines are fictional.
 * **LibriTTS** — Heiga Zen, Viet Dang, Rob Clark, Yu Zhang, Ron J. Weiss, Ye Jia, Zhifeng Chen and Yonghui Wu, 2019. [LibriTTS corpus at OpenSLR](https://www.openslr.org/60/), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The voice training corpus and model are external production inputs.
 
-[BakeVoices.py](tools/BakeVoices.py) renders the dialogue on CPU using [Piper](https://github.com/OHF-Voice/piper1-gpl) 1.3.0. It trims silence, alters delivery rate and pitch, applies filtering, modulation, echo, compression and fades, and encodes mono Ogg Vorbis with FFmpeg at quality 4. The game includes the resulting clips. Piper, its voice model and FFmpeg are separate offline tools. See the [CC BY 4.0 license text](assets/actors/source/cc-by.txt).
+[BakeVoices.py](games/black-tide/tools/BakeVoices.py) renders the dialogue on CPU using [Piper](https://github.com/OHF-Voice/piper1-gpl) 1.3.0. It trims silence, alters delivery rate and pitch, applies filtering, modulation, echo, compression and fades, and encodes mono Ogg Vorbis with FFmpeg at quality 4. The game includes the resulting clips. Piper, its voice model and FFmpeg are separate offline tools. See the [CC BY 4.0 license text](games/black-tide/assets/actors/source/cc-by.txt).
 
 | External input | SHA-256 |
 |---|---|
@@ -95,3 +95,14 @@ The 59 Ogg clips in [assets/voices](assets/voices) use original English dialogue
 ## Software
 
 See the [software notices](THIRD-PARTY.md) for Khronos OpenXR, JsonCpp, stb_vorbis, system components and optional simulator patches.
+## Headphone responses
+
+The [directional bank](games/black-tide/assets/audio/spatial.ir) was produced with [Steam Audio 4.8.1](https://github.com/ValveSoftware/steam-audio/releases/tag/v4.8.1) using the default HRTF, derived from the CIPIC HRTF database. Copyright (c) 2001 The Regents of the University of California. All Rights Reserved. Keep [the full notice](games/black-tide/assets/audio/CIPIC-LICENSE.txt) with the filters. [BakeHrtf.cpp](engine/tools/BakeHrtf.cpp) selects 48 directions and normalizes, truncates and fades the stereo responses.
+
+To regenerate, set `STEAMAUDIO` to the unpacked SDK directory containing `include` and `lib`. From the repository root in an x64 MSVC command prompt, run
+
+```bat
+cl /nologo /std:c++20 /O2 /EHsc /MT /I"%STEAMAUDIO%\include" engine\tools\BakeHrtf.cpp "%STEAMAUDIO%\lib\windows-x64\phonon.lib"
+set "PATH=%STEAMAUDIO%\lib\windows-x64;%PATH%"
+BakeHrtf.exe games\black-tide\assets\audio\spatial.ir
+```

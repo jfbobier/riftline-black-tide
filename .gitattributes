@@ -10,4 +10,7 @@
 *.ogg binary
 *.bin binary
 *.rig binary
-vendor/** linguist-vendored
+*.ir binary
+engine/vendor/** linguist-vendored
+*.exe binary
+engine/harness/validation/** linguist-vendored
