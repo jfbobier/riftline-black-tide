@@ -39,126 +39,6 @@ void surface(Mesh&m,const Game&g,bool hull){
             if(hull)m.box({s*3.38f,.016f,z},{.041f,.009f,.37f},ivory);
         }
     }
-    m.f=Frame{{0,.014f,-4.25f}}.rotateX(-pi*.5f);
-    m.text({},hull?"P-"+two(g.mission()+1):(g.act()==1?"TAXI  /  ":"ROOF  /  ")+two(g.slot()+1),.34f,ivory,.136f,true);
-    m.f={};
-}
-void stall(Mesh&m,Frame a,int id,int side,int zone){
-    static const char* shops[]={"KITE","NOODLES","GYOZA","HOT TEA","TAXI","RADIO","ORBIT","PARTS","ICE","SUSHI","FISH","SNOW","CLINIC","MED 24","PHARMA","OXYGEN","TRANSIT","SKYPORT","FUEL","LAUNCH"};
-    M light[]={rose,aqua,tangerine,orchid,mint};
-    int pick=zone*4+(id+(side>0?1:0))%4;
-    M lamp=light[(id+zone+(side>0?0:2))%5];
-    int type=pick%4;
-    Rng rng{uint32_t(731*pick+side*77+193)};
-    M copper(0xb96037,Alloy),enamel(0xbecec8,Paint),lattice(0x424f58,Alloy);
-    m.f=a;
-    m.box({0,6,-1.8f},{4.82f,15,3.46f},dark);
-    m.box({0,2,.005f},{4.55f,4.09f,.217f},black);
-    m.box({0,1.85f,.14f},{4.17f,2.79f,.17f},M(0x264768,Glass));
-    for(int j=0;j<3;j++){
-        m.box({0,1.118f+.52f*j,.29f},{4.09f,.064f,.22f},iron);
-        m.box({0,1.106f+.52f*j,.414f},{4.03f,.024f,.045f},M(0xffac54,Lamp,2.4f));
-        for(int k=0;k<10;k++){
-            if(rng.unit()<.19f)continue;
-            float x=(k-4.5f)*.371f+rng.range(-.034f,.034f);
-            float h=rng.range(.137f,.327f);
-            V p={x,1.153f+.52f*j,.322f};
-            M bottle=k%3==1?M(0x1d604e,Glass):k%3?copper:zinc;
-            if((type+j)%2&&zone<3){
-                m.tube(p,p+Y*h,.079f,bottle,7);
-                m.tube(p+Y*h,p+Y*(h+.053f),.079f,bottle,7,.031f);
-                m.tube(p+Y*(h+.053f),p+Y*(h+.111f),.034f,black,7);
-                m.tube(p+Y*h*.28f,p+Y*h*.66f,.081f,k%2?enamel:yellow,7);
-            }else{
-                m.box(p+Y*h*.5f,{rng.range(.18f,.305f),h,.153f},bottle);
-                m.box(p+V{0,h*.6f,.078f},{.14f,h*.29f,.014f},k%4?ivory:lamp.scaled(.55f));
-            }
-        }
-    }
-    m.box({0,.49f,.412f},{4.48f,1,.95f},iron);
-    m.box({0,.995f,.532f},{4.51f,.095f,1.15f},zinc);
-    m.box({0,.874f,1.025f},{4.52f,.035f,.06f},lamp);
-    for(int i=-2;i<=2;i++){
-        float x=i*.858f;
-        m.box({x,.48f,.912f},{.71f,.68f,.105f},basalt);
-        if(type==2||i%2)m.box({x,1.83f,.449f},{.054f,1.72f,.047f},zinc);
-    }
-    for(int s:{-1,1}){
-        m.box({2.32f*s,3.26f,.267f},{.201f,6.65f,.65f},iron);
-        m.box({2.32f*s,2.1f,.619f},{.046f,3.77f,.05f},lamp);
-        m.tube({s*2.11f,4,.347f},{s*2.11f,11,.347f},.084f,basalt,7);
-    }
-    if(type==2){
-        // Partly closed rolling shutter with a lock and a service hatch.
-        for(int j=0;j<13;j++){
-            float h=1.23f+j*.13f;
-            m.box({-.47f,h,.63f},{3.32f,.123f,.155f},j==0?rust:lattice);
-            m.box({-.47f,h-.049f,.707f},{3.32f,.012f,.03f},black);
-        }
-        m.plate({-.45f,1.99f,.711f},{1.86f,.62f,.057f},.06f,black);
-        m.text({-.45f,1.88f,.75f},"CLOSED",.224f,ivory,.144f,true);
-        m.box({-.45f,1.26f,.78f},{.46f,.055f,.093f},iron);
-    }else if((type==1||type==3)&&zone<3){
-        for(int j=0;j<4;j++){
-            float x=-1.63f+j*1.061f;
-            V p={x,.047f,1.51f};
-            m.tube(p,p+Y*.077f,.191f,iron,9,.093f);
-            m.tube(p,p+Y*.609f,.043f,zinc,8);
-            m.tube(p+Y*.58f,p+Y*.676f,.196f,rust,12,.184f);
-            m.tube(p+Y*.556f,p+Y*.584f,.193f,black,12);
-            V q={x+rng.range(-.19f,.19f),1.048f,.829f};
-            m.tube(q,q+Y*.108f,.063f,enamel,10,.132f);
-            m.tube(q+Y*.101f,q+Y*.109f,.117f,copper,10);
-            for(float s:{-1.f,1.f})m.tube(q+Y*.082f,q+V{.17f,.183f+.021f*s,.065f*s},.007f,yellow,5);
-        }
-        for(int j=0;j<2;j++){
-            V p={-.37f+j*.47f,1.05f,.682f};
-            m.tube(p,p+Y*.27f,.18f,iron,11);
-            m.tube(p+Y*.265f,p+Y*.315f,.19f,zinc,11,.11f);
-            m.box(p+Y*.339f,{.095f,.052f,.057f},black);
-        }
-    }else{
-        for(int j=0;j<2;j++){
-            float x=j?1.32f:-1.32f;
-            m.box({x,1.151f,.84f},{.137f,.233f,.228f},iron);
-            m.f=a.at({x,1.338f,.826f}).rotateX(-.36f);
-            m.plate({},{.617f,.39f,.125f},.042f,black,.026f);
-            for(int k=0;k<5;k++)m.box({0,k*.057f-.11f,.064f},{rng.range(.16f,.44f),.018f,.012f},k==4?arc:lamp);
-            m.f=a;
-        }
-    }
-    m.f=a.at({0,type==2?3.13f:2.98f,.75f}).rotateX(type==2?.041f:.16f);
-    for(int i=-5;i<=5;i++){
-        m.box({i*.416f,0,0},{.404f,.119f,1.55f},type==3?(i%2?M(0x9b2836):M(0xe2d3ae)):type==1?M(0x762e2b):lattice);
-        m.box({i*.416f,-.124f,.732f},{.399f,.23f,.062f},type==3&&i%2?rust:dark);
-    }
-    m.f=a;sign(m,{0,3.65f,.52f},shops[pick],.476f,lamp);
-    for(int j=0;j<3;j++){
-        m.box({0,4.57f+j*2.43f,.25f},{4.82f,.166f,.93f},iron);
-        for(int k=0;k<4;k++){
-            m.box({(k-1.5f)*1.11f,5.44f+j*2.43f,.14f},{.911f,1.38f,.257f},(k+j+id)%4?M(0x24394e,Glass):M(0xffb868,Lamp,1.57f));
-        }
-    }
-    // Air conditioning units, drain pipes, louvers and hanging signs.
-    float ux=side*(type%2?1.31f:-1.27f);
-    m.plate({ux,5.18f,.658f},{1.37f,.812f,.684f},.09f,lattice,.039f);
-    m.tube({ux-.219f,5.18f,.991f},{ux-.219f,5.18f,1.066f},.331f,black,14);
-    for(int j=-3;j<=3;j++){
-        m.box({ux-.219f,5.18f+j*.078f,1.077f},{.647f,.025f,.038f},zinc);
-        m.box({ux+.404f,5.18f+j*.078f,1.011f},{.32f,.032f,.021f},black);
-    }
-    m.cable({ux,4.89f,.733f},{2.18f*side,4.84f,.63f},.28f,.035f,black);
-    m.box({0,2.605f,.719f},{3.92f,.044f,.061f},type==2?iron:milk);
-    if(zone<3&&type!=2)for(int j=-1;j<=1;j++){
-        float x=j*1.412f;
-        m.tube({x,2.66f,1.172f},{x,2.19f,1.172f},.16f,id%2?rose:tangerine,10);
-        for(float h:{2.18f,2.67f})m.tube({x,h-.027f,1.172f},{x,h+.028f,1.172f},.144f,black,8);
-        m.tube({x,2.64f,1.172f},{x,3.02f,1.172f},.023f,iron,6);
-    }
-    if((id+(side>0))%3==1){m.f={};return;}
-    m.f=Frame{a.pt({side*1.54f,5.943f+.491f*type,1.246f})};
-    static const char*blades[]={"BAR","EAT","ICE","MED","JET"};
-    sign(m,{},blades[(zone+id)%5],.63f,light[(id+zone+1)%5],true);
     m.f={};
 }
 // Each tenement has its own lease, utility chase and street-facing light box.
@@ -174,123 +54,115 @@ float threshold(int k){
     static const float edge[]={5.07f,5.03f,5.38f,5.53f,5.11f,5.45f};
     return edge[k];
 }
-// Hand-bent tube strokes on a ten by ten grid. Ra / long vowel / me / n,
-// then the signs for tea, fish and the city market.
-void ideogram(Mesh&m,V p,int id,float h,M color){
-    static const char* glyphs[]={
-        "2171 1383755629","5059","71644729 2387","1233 1838688693",
-        "0191 3032 7072 536405 536485 2676 5459 3728 7789",
-        "302215 317153 2316768323 254575 4356 1827 3849 6879 8799",
-        "5052 0292 18148488 5259"};
-    const char *s=glyphs[id];
-    V prev{};bool start=true;
-    while(*s){
-        if(*s==' '){start=true;++s;continue;}
-        V q=p+V{float(s[0]-'0')-4.5f,4.5f-float(s[1]-'0'),0}*(h*.1f);
-        if(!start)m.beam(prev,q,.053f*h,.053f*h,color);
-        start=false;prev=q;s+=2;
-    }
-}
-void blade(Mesh&m,V p,int type,M c){
+// Bent-tube symbols on two standoffs. Keep the shop's original scanned
+// lettering and artwork visible below the lights.
+void beacon(Mesh&m,V p,int design,M lamp){
     m.f=Frame{p};
-    float h=type==1?3.19f:1.23f;
-    m.plate({},{1.01f,h,.185f},.12f,black,.033f);
-    for(float s:{-1.f,1.f}){
-        m.box({s*.452f,0,.099f},{.021f,h-.205f,.03f},c);
-        m.box({0,s*(h*.5f-.082f),.099f},{.834f,.023f,.03f},c);
-        m.beam({0,h*s*.34f,-.077f},{p.x>0?1.98f:-1.98f,h*s*.34f,-.077f},.078f,.083f,iron);
+    float reach=p.x>0?1.82f:-1.82f;
+    for(float y:{-.51f,.51f})m.beam({0,y,-.087f},{reach,y,-.087f},.064f,.063f,iron);
+    m.plate({},{1.16f,1.36f,.143f},.26f,basalt,.033f);
+    auto arcTube=[&](V centre,float rx,float ry,float first,float last,M color){
+        auto point=[&](float t){return centre+V{cosf(t)*rx,sinf(t)*ry,.137f};};
+        for(int j=0;j<22;j++){
+            float a=first+(last-first)*j/22,b=first+(last-first)*(j+1)/22;
+            m.beam(point(a),point(b),.031f,.025f,color);
+        }
+    };
+    arcTube({},.508f,.507f,.13f,pi*1.84f,lamp);
+    if(design==0){
+        arcTube({0,.016f,0},.341f,.279f,pi,2*pi,milk);
+        m.box({0,.017f,.14f},{.679f,.024f,.029f},lamp);
+        for(int i=-1;i<=1;i++)for(int j=0;j<8;j++){
+            auto curl=[&](int v){return V{i*.148f+.026f*sinf(v*.69f),.1f+v*.027f,.135f};};
+            m.beam(curl(j),curl(j+1),.022f,.024f,tangerine);
+        }
+    }else if(design==1){
+        arcTube({-.072f,0,0},.278f,.138f,0,2*pi,lamp);
+        for(float k:{-1.f,1.f})m.beam({.206f,0,.137f},{.337f,.119f*k,.137f},.034f,.025f,lamp);
+        m.box({-.23f,.025f,.137f},{.056f,.052f,.026f},milk);
+    }else{
+        for(int j=0;j<3;j++){
+            float a=2*pi*j/3;
+            arcTube({.154f*sinf(a),.154f*cosf(a),0},.172f,.171f,0,2*pi,j==0?milk:lamp);
+        }
     }
-    if(type==1)for(int j=0;j<4;j++)ideogram(m,{0,1.056f-.716f*j,.12f},j,.626f,c);
-    else ideogram(m,{0,0,.13f},type==0?4:type==3?5:6,.77f,c);
     m.f={};
 }
+
 void front(Mesh&m,const Game&g,int i,int side){
     int zone=g.mission()%5;
     float s=float(side),z=2.66f-4.83f*i;
     int k=storefront(zone,g.slot(),i,side);
     Frame a=Frame{{s*6.77f,0,z}}.rotateY(-s*pi*.5f);
-    static const char* brand[]={"TEA","RAMEN","KITE","GYOZA","NORI","FOODS"};
-    static const char* services[]={"NIGHT","CAB  24","ICE","CLINIC","FUEL"};
     M hues[]={tangerine,aqua,rose,orchid,mint};
     M c=hues[(i+zone+(s>0?1:0))%5];
-    if(k==2)stall(m,a,(i+g.slot())%4,side,zone);
-    else{
-        m.f=a;
-        m.box({0,6.73f,-3.02f},{4.84f,5,5.48f},dark);
-        m.box({0,2,-3.84f},{4.83f,4.5f,.38f},black);
-        float top=k==0?4.27f:k==3?4.16f:k==5?3.59f:3.36f;
-        float out=6.77f-threshold(k);
-        for(int j:{-1,1}){
-            m.box({2.363f*j,2.47f,-.24f},{.17f,5.05f,2.48f},iron);
-            m.tube({2.28f*j,.03f,1.07f},{2.28f*j,7.4f,1.07f},.068f,basalt,7);
-            for(int t=0;t<4;t++)m.box({2.28f*j,.31f+1.54f*t,1.07f},{.172f,.073f,.166f},zinc);
-        }
-        m.box({0,4.43f,.24f},{4.82f,.148f,1.45f},iron);
-        m.box({0,4.8f,.963f},{4.8f,.083f,.066f},zinc);
-        for(int j=-5;j<=5;j++)m.box({j*.43f,4.64f,.94f},{.034f,.38f,.026f},iron);
-        m.box({0,top-.54f,out+.018f},{3.9f,.026f,.042f},c.scaled(.6f));
-        m.box({0,top-.59f,out},{4.14f,.096f,.181f},black);
-        m.box({0,top-.65f,out-.051f},{3.65f,.027f,.034f},M(0xffbc71,Lamp,3.3f));
-        sign(m,{-.18f*s,top-.13f,out+.062f},(zone>1&&i==1)?services[zone]:brand[k],k==0?.38f:.455f,c);
-        m.cable({-2.4f,5.83f,.625f},{2.36f,5.13f,1.08f},.59f,.034f,black);
-        m.cable({-2.37f,5.91f,.63f},{1.71f,5.9f,.979f},.62f,.017f,black);
-        if(k==1||k==4){
-            for(int j=0;j<5;j++){
-                float x=-1.48f+j*.716f;
-                m.box({x,2.41f,out-.07f},{.68f,.39f,.08f},black);
-                m.text({x,2.363f,out-.019f},two(11+3*j),.135f,tangerine,.119f,true);
-                m.box({x,2.281f,out-.019f},{.316f,.013f,.016f},milk);
-            }
-        }
-        if(k==1||k==4){
-            // Narrow steam trays along the counter and two sets of chopsticks.
-            float y=k==1?1.22f:1.16f;
-            float h=k==1?.794f:.93f;
-            m.box({0,y-.051f,h},{2.46f,.097f,.459f},M(0x47201b,Paint));
-            m.box({0,y,h},{2.41f,.026f,.428f},zinc);
-            for(int j=0;j<3;j++){
-                V q={-.93f+j*.33f,y+.016f,h-.057f};
-                m.tube(q,q+Y*.121f,.065f,ivory,12,.143f);
-                m.tube(q+Y*.115f,q+Y*.126f,.127f,rust,12);
-                m.tube(q+Y*.116f,q+Y*.131f,.047f,yellow,12);
-                for(float t:{-1.f,1.f})m.tube(q+Y*.115f,q+V{.149f,.273f,.056f*t},.006f,ivory,5);
-            }
-            for(int j=0;j<4;j++){
-                V q={.47f+j*.147f,y+.021f,h+.049f};
-                m.tube(q,q+Y*.203f,.053f,j%2?rust:basalt,9);
-                m.tube(q+Y*.05f,q+Y*.155f,.054f,ivory,9);
-                m.tube(q+Y*.203f,q+Y*.243f,.034f,black,9);
-            }
-        }
-        m.f={};
-        if(i>0)blade(m,{s*(i==2?4.23f:4.59f),k==1?4.72f:4.68f+.49f*(i%2),z+1.96f},k,s<0?(i%2?rose:aqua):(i%2?aqua:tangerine));
-    }
-    // Fascia hardware, light housings and folded sidewalk menus.
     m.f=a;
-    if(k!=2){
-        float edge=6.77f-threshold(k);
-        for(float t:{-1.f,1.f}){
-            float x=t*1.83f;
-            m.box({x,3.74f,edge*.5f},{.068f,.085f,edge+.67f},zinc);
-            m.beam({x,4.43f,.04f},{x,3.74f,edge},.051f,.051f,iron);
+    m.box({0,6.73f,-3.02f},{4.84f,5,5.48f},dark);
+    m.box({0,2,-3.84f},{4.83f,4.5f,.38f},black);
+    // Closed edges conceal the cropped ends of the two one-sided scans.
+    if(k==2||k==3){
+        m.box({0,2.13f,k==2?-.58f:.57f},{4.82f,4.39f,.24f},basalt);
+        if(k==2){
+            for(int j=0;j<7;j++)m.box({0,3.04f+.179f*j,.271f},{4.64f,.129f,.74f},iron);
         }
-        if(i>0){
-            m.f=a.at({s*(k==1?-1.71f:1.73f),.67f,edge+.32f}).rotateY(s*.41f).rotateX(-.105f);
-            M accent=k==0||k==3?M(0xff5a27,Lamp,1.98f):M(0x3ad8ff,Lamp,1.68f);
-            m.plate({},{.542f,1.11f,.066f},.047f,zinc,.017f);
-            m.box({0,0,.041f},{.493f,1.052f,.026f},black);
-            m.text({0,.318f,.063f},k==0?"TEA":"MENU",.093f,accent,.101f,true);
-            for(int j=0;j<5;j++){
-                static const char* items[]={"MISO","SOBA","NORI","UDON","YUZU"};
-                float y=.136f-j*.127f;
-                m.text({-.196f,y,.063f},items[j],.043f,ivory,.14f);
-                m.text({.104f,y,.064f},two(j*3+6),.054f,accent,.106f);
-                m.box({0,y-.035f,.059f},{.415f,.006f,.009f},iron);
+    }
+    float top=k==0?4.27f:k==3?4.16f:k==5?3.59f:3.36f;
+    float out=k==2?2.31f:6.77f-threshold(k);
+    for(int j:{-1,1}){
+        m.box({2.36f*j,2.47f,-.04f},{.19f,5.05f,3.19f},iron);
+        m.tube({2.28f*j,.03f,1.07f},{2.28f*j,7.4f,1.07f},.068f,basalt,7);
+        for(int t=0;t<4;t++)m.box({2.28f*j,.31f+1.54f*t,1.07f},{.172f,.073f,.166f},zinc);
+    }
+    m.box({0,4.43f,.24f},{4.82f,.148f,1.45f},iron);
+    m.box({0,4.8f,.963f},{4.8f,.083f,.066f},zinc);
+    for(int j=-5;j<=5;j++)m.box({j*.43f,4.64f,.94f},{.034f,.38f,.026f},iron);
+    // Different throw lengths and slightly broken fluorescent strips.
+    for(int j=0;j<3;j++){
+        float y=top-(k==3?.06f:.28f);
+        float x=(j-1)*1.411f;
+        m.box({x,y,out+.037f},{1.409f,.103f,.218f},black);
+        m.box({x,y-.06f,out+.053f},{1.31f,.04f,.11f},M(0xffbf80,Lamp,2.56f));
+        if((g.index+i+j)%7)m.tube({x-.667f,y,out+.159f},{x+.667f,y,out+.159f},.023f,c,7);
+    }
+    for(float t:{-1.f,1.f}){
+        float x=t*1.83f;
+        m.beam({x,4.43f,.04f},{x,top-.25f,out},.051f,.051f,iron);
+        m.box({x,top-.25f,out*.5f},{.068f,.084f,out+.19f},zinc);
+    }
+    m.cable({-2.4f,5.83f,.625f},{2.36f,5.13f,1.08f},.59f,.034f,black);
+    m.cable({-2.37f,5.91f,.63f},{1.71f,5.9f,.979f},.62f,.017f,black);
+    if(k==1){
+        m.box({0,.976f,2.1f},{2.99f,.101f,.626f},M(0x713724,Paint));
+        m.box({0,1.033f,2.1f},{3.02f,.024f,.636f},zinc);
+        for(float j:{-1.f,1.f})m.beam({j*1.21f,.18f,1.54f},{j*1.21f,.95f,2.24f},.056f,.053f,iron);
+    }
+    if(k==4){
+        // The produce scan has only the front of its cardboard cartons.
+        // Complete the pallet so its slatted side is visible down the street.
+        for(int j=-2;j<=2;j++){
+            float x=.594f*j;
+            m.box({x,.264f,2.097f},{.583f,.498f,.741f},M(j%2?0x805330:0x79502d,Paint));
+            m.box({x,.058f,2.11f},{.59f,.091f,.812f},basalt);
+            for(float t:{-1.f,1.f}){
+                for(int q=0;q<4;q++)
+                    m.box({x+.293f*t,.142f+.122f*q,2.118f},{.021f,.087f,.798f},M(0x8e5933,Paint));
+                m.box({x+.302f*t,.306f,2.405f},{.023f,.507f,.052f},iron);
+                m.box({x+.302f*t,.306f,1.817f},{.023f,.507f,.052f},iron);
             }
-            for(float j:{-.19f,.19f})m.box({j,-.587f,0},{.042f,.139f,.039f},basalt);
         }
+    }
+    if(k==2||k==4||k==5){
+        float lip=k==2?2.616f:2.44f;
+        for(float dx:{-1.89f,1.89f}){
+            m.beam({dx,2.72f,out-.31f},{dx,2.674f,lip},.074f,.071f,zinc);
+            m.cable({dx,3.48f,out-.46f},{dx,2.669f,lip},.067f,.019f,black);
+        }
+        m.box({0,2.683f,lip},{3.97f,.093f,.085f},black);
+        m.box({0,2.626f,lip},{3.81f,.029f,.074f},M(0xffd794,Lamp,3.3f));
     }
     m.f={};
+    if(i==1||i==3)beacon(m,{s*4.42f,4.54f+.49f*((i+zone+side+2)%2),z+1.96f},
+                            k==1?0:(i+zone+(side>0))%3,c);
 }
 Frame traffic(const Game&g,int j){
     float x=fmodf(g.time*(4.26f+j*.7f)+j*13.573f+g.index*1.72f,41.f)-20.5f;
@@ -306,8 +178,6 @@ void market(Mesh&m,const Game&g){
         for(int i=0;i<4;i++)front(m,g,i,s);
         float x=6.75f*s;
         m.box({s*6.06f,-.192f,-5.33f},{3.35f,.369f,21.64f},basalt);
-        sign(m,{s*5.43f,3.86f,-13.76f},s<0?"NIGHT":"OPEN",.372f,s<0?rose:aqua);
-        sign(m,{s*4.61f,6.58f,-14.16f},s<0?"BAR":"JET",.61f,s<0?aqua:orchid,true);
         for(int j=0;j<5;j++)m.cable({x,5.54f+j*.35f,-15},{s*19.f,8,-31},1.5f+j*.71f,.052f,black);
         for(int j=0;j<12;j++){
             float z=4.f-1.56f*j;
@@ -316,7 +186,6 @@ void market(Mesh&m,const Game&g){
             m.box({s*4.34f,.024f,z},{.047f,.042f,1.535f},zinc);
         }
     }
-    static const char* quarter[]={"KITE MARKET","CAB  24","ICE HOUSE","LAST LIGHT","SKY DOCK"};
     for(int j=0;j<2;j++){
         float s=j?1.f:-1.f,z=j?-5.22f:-.39f;
         M hue=zone==3?(j?mint:rose):zone==2?(j?orchid:aqua):zone==1?(j?tangerine:orchid):(j?rose:aqua);
@@ -346,7 +215,7 @@ void market(Mesh&m,const Game&g){
     for(float s:{-1.f,1.f})for(int j=0;j<4;j++){
         m.beam({s*4.36f,7.64f+j*.31f,-14.27f},{s*6.29f,8.6f,-14.41f},.13f,.18f,iron);
     }
-    sign(m,{0,8.19f,-14.12f},quarter[zone],.72f,zone%2?mint:rose);
+    m.box({0,8.45f,-14.231f},{12.28f,.062f,.081f},zone%2?mint:rose);
     for(int j=0;j<4;j++)m.cable({-6,8.36f+j*.26f,-8.f-j},{6,8.54f,-9.4f-j},.9f+j*.129f,.039f,black);
     m.cable({-6,6.25f,-9.5f},{6,6.13f,-9.5f},1.33f,.036f,black);
     for(int i=-7;i<=7;i++){
@@ -361,15 +230,7 @@ void market(Mesh&m,const Game&g){
         m.box({i*2.f,.21f,-13.45f},{1.88f,.49f,.41f},iron);
         m.box({i*2.f,.398f,-13.199f},{1.38f,.061f,.1f},i%2?rose:aqua);
     }
-    m.f=Frame{{0,4.33f,2.84f}}.rotateY(pi);sign(m,{},"LAST TRAIN",.574f,orchid);m.f={};
     if(!g.plan.sky){
-    // Deep sky lane. Tall, illuminated names are legible between the moving cabs.
-    for(int j=0;j<3;j++){
-        m.box({-5.45f,8.01f+j*2.51f,-31.07f},{4.21f,.13f,.19f},basalt);
-        m.box({-3.71f,8.01f+j*2.51f,-30.75f},{.19f,.13f,.82f},iron);
-    }
-    sign(m,{-3.71f,10.42f,-30.28f},zone==3?"MED":"RIVA",1.116f,aqua,true);
-    sign(m,{5.24f,11.05f,-37.76f},"NOVA",1.13f,orchid,true);
     for(float s:{-1.f,1.f}){
         m.box({s*10.116f,3.89f,-24.42f},{.28f,14.2f,.38f},basalt);
         for(int j=0;j<4;j++)m.cable({s*10.116f,9.88f+j*.31f,-24.42f},{s*2.17f,10,-46},3.68f+j*.61f,.07f,black);
@@ -407,7 +268,6 @@ void vessel(Mesh&m,const Game&g){
                 m.plate({k*5.46f,2.86f,z+1.46f},{1.06f,4.98f,2.61f},.42f,iron,.091f);
                 m.f=Frame{{k*4.714f,3.92f,z+1.46f}}.rotateY(-k*pi*.5f);
                 m.plate({},{2.23f,.67f,.33f},.21f,black,.054f);
-                m.text({-.83f,-.084f,.183f},"POD "+two(j+1),.232f,milk,.102f);
                 m.box({.68f,-.02f,.184f},{.18f,.041f,.05f},red);
                 m.f={};
             }
@@ -419,17 +279,38 @@ void vessel(Mesh&m,const Game&g){
                 }
             }
         }
+        if(part!=1){
+            // Service cradle. The scan is open at the back and needs a housing.
+            m.box({k*4.94f,.14f,-4.33f},{1.49f,.287f,2.63f},iron);
+            m.box({k*5.181f,1.13f,-4.33f},{.174f,2.04f,2.69f},basalt);
+            m.box({k*4.887f,1.928f,-4.33f},{.874f,.142f,2.71f},iron);
+            m.box({k*4.428f,1.839f,-4.33f},{.092f,.048f,1.798f},k>0?red:skyLamp);
+            m.box({k*4.88f,.046f,-7.38f},{1.37f,.134f,1.56f},basalt);
+            m.box({k*4.61f,.042f,-1.29f},{.59f,.1f,1.12f},iron);
+            for(float t:{-1.f,1.f}){
+                float z=-4.33f+t*1.21f;
+                m.box({k*4.81f,1.085f,z},{.491f,1.852f,.119f},basalt);
+                m.tube({k*4.46f,.189f,z},{k*4.46f,1.94f,z},.064f,zinc,9);
+                m.cable({k*4.62f,1.71f,z},{k*4.51f,1.64f,z+t*.989f},.48f,.029f,black);
+            }
+            m.box({k*4.61f,.062f,-8.92f},{.86f,.151f,1.96f},iron);
+            if(part==0||part==2){
+                for(float y:{.38f,2.497f})
+                    m.tube({k*5.21f,y,-10.33f},{k*5.21f,y+.106f,-10.33f},.745f,iron,22);
+                m.cable({k*5.18f,3.17f,-10.33f},{k*4.54f,4.23f,-12.01f},.18f,.114f,black);
+            }
+        }
         m.tube({k*4.74f,.099f,-13.1f},{k*4.74f,.099f,3.55f},.106f,yellow,9);
         m.box({k*5.f,-.46f,-4},{1.35f,.78f,21},iron);
-        for(int i=0;i<14;i++){
+        for(int i=0;i<8;i++){
             V p={k*rnd.range(4.36f,5.1f),.11f,rnd.range(-12,4)};
+            if(p.z<-.38f&&p.z> -9.98f)continue;
             m.f=Frame{p}.rotateY(rnd.range(-1.3f,1.3f)).rotateX(rnd.range(-.45f,.45f));
             m.plate({},{rnd.range(.27f,.79f),.19f,.85f},.071f,i%2?iron:zinc);
         }
         m.f={};
     }
     if(!g.slot())m.box({0,2.63f,5.73f},{14,6,.91f},iron);
-    m.f=Frame{{0,4.76f,4.54f}}.rotateY(pi);sign(m,{},"PEREGRINE",.53f,milk);m.f={};
     for(int i=0;i<5;i++)m.cable({-5,7.46f,1.5f-i*.24f},{5,7.58f,-3.f-i*.54f},1.41f+i*.44f,.061f,black);
     for(int i=-6;i<=6;i++){
         float x=i*.91f;if(abs(i)<5)continue;
@@ -494,14 +375,13 @@ void heights(Mesh&m,const Game&g){
                 if(i%2==0)m.box({0,8.1f,z},{13,.62f,.91f},basalt);
             }
         }
-        m.tube({k*4.83f,1.83f,4},{k*4.83f,1.83f,-13},.063f,yellow,8);
+        m.tube({k*5.65f,1.83f,4},{k*5.65f,1.83f,-13},.063f,yellow,8);
         m.cable({k*6.1f,6.3f,1},{k*6.1f,7.9f,-15},3.3f,.07f,black);
         m.plate({k*5.87f,2,-13.617f},{3.05f,5.83f,1.45f},.25f,iron,.175f);
-        sign(m,{k*5.87f,2.91f,-12.84f},two(10*g.mission()+g.slot()+1),.85f,k<0?arc:skyLamp);
+        m.box({k*5.87f,2.91f,-12.84f},{1.81f,.091f,.121f},k<0?arc:skyLamp);
     }
     if(zone==4){
         m.box({0,6.16f,-14.2f},{15,.58f,1.5f},iron);
-        sign(m,{0,6.3f,-13.37f},"LOWER CITY",.54f,arc);
     }
 }
 #include "passage.hpp"

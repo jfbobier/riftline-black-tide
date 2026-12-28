@@ -73,7 +73,7 @@ static void openWindow(int w,int h){
         if(!RegisterRawInputDevices(&dev,1,sizeof dev))throw std::runtime_error("Raw mouse input failed.");
     }
 }
-static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<const Contract> project){
+static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<const Contract> project,bool scans){
     UINT w=fast?1280:1920,h=fast?720:1080;
     r.desktop(nullptr,w,h);float a=float(w)/h;
     Game g;
@@ -126,21 +126,77 @@ static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<con
         }
         return;
     }
-    frame(0,.053f,"Contract");
-    preview(0,.71f);frame(0,.031f,"Upper");
-    frame(.41f,-.075f,"Merc");
-    preview(0,4.37f);frame(-.66f,-.132f,"Android");
-    preview(7,.92f);frame(0,.098f,"Clue");
+    if(!scans){
+        frame(0,.053f,"Contract");
+        preview(0,.71f);frame(0,.031f,"Upper");
+        frame(.41f,-.075f,"Merc");
+        preview(0,4.37f);frame(-.66f,-.132f,"Android");
+        preview(7,.92f);frame(0,.098f,"Clue");
+    }
     // Unobstructed asset and lighting checks. Use normal per-eye rendering
     // with an independent spectator pose and no combatants, weapon or HUD.
     auto survey=[&](int index,V eye,float angle,float tilt,const char*name,float time){
         preview(index,.27f);
-        g.time=time;g.player.tracked=false;g.drones.clear();
+        g.time=time;g.player.head.p=eye;g.player.tracked=false;g.drones.clear();
         r.begin(g,a,.575f,false);r.interfaceVB.count=0;
         r.render(perspective(Frame{eye}.rotateY(angle).rotateX(tilt),a,.522f),r.monitor.rtv.Get(),w,h);
         r.timing.end(r.ctx.Get());
         r.capture(r.monitor.tex.Get(),out/(string(name)+".bmp"));
     };
+    if(scans){
+        // Audit placement and shared LOD selection independently of visibility.
+        std::array<int,streets::Count> uses{};
+        int cards=0,stages[3]{};
+        for(int stop=0;stop<story::count;stop++){
+            g.restore({stop});
+            g.player.head.p={0,1.67f,0};
+            auto&city=r.city;
+            city.prepare(g,fast);
+            int scansHere=0;
+            for(size_t j=0;j<city.objects.size();j++){
+                const auto&obj=city.objects[j];
+                auto [level,card]=city.detail[j];
+                if(card>=0)cards++;
+                int kind=int(obj.kind);
+                if(kind<streets::Bazaar)continue;
+                auto basis=obj.transform.frame();
+                if(level<0||level>2||!city.parts[kind].counts[level]||
+                   !std::isfinite(dot(basis.x,cross(basis.y,basis.z))))
+                    throw std::runtime_error("Invalid scenery instance");
+                scansHere++;uses[kind]++;stages[level]++;
+            }
+            if(!scansHere)throw std::runtime_error("Missing scans at stop "+std::to_string(stop+1));
+        }
+        for(int k=streets::Bazaar;k<streets::Count;k++)if(!uses[k])
+            throw std::runtime_error("Unused scan "+std::to_string(k));
+        if(!cards||!stages[0]||!stages[1]||!stages[2])throw std::runtime_error("Missing scenery tier");
+        trace<<"PASS "<<story::count<<" stops, "<<streets::Count-streets::Bazaar
+             <<" scans, placement counts "<<stages[0]<<"/"<<stages[1]<<"/"<<stages[2]
+             <<", skyline cards "<<cards<<std::endl;
+        survey(0,{.77f,1.58f,1.29f},.51f,-.061f,"Pumps",3.15f);
+        survey(0,{-2.1f,1.37f,-3.45f},.798f,-.04f,"Switchyard",3.97f);
+        survey(5,{2.09f,1.42f,-3.46f},-.92f,.096f,"Valves",2.91f);
+        survey(25,{.31f,1.61f,1.74f},.084f,.163f,"Market",2.83f);
+        survey(26,{-.63f,1.58f,1.82f},-.47f,.131f,"Promenade",3.41f);
+        survey(25,{1.28f,1.45f,1.04f},-1.03f,-.074f,"Fruit",4.16f);
+        survey(26,{-2.94f,1.46f,-1.61f},1.27f,-.229f,"Supper",3.75f);
+        survey(26,{1.47f,1.31f,-.17f},-.964f,.109f,"Portico",3.58f);
+        survey(27,{.31f,1.56f,1.91f},-.15f,.19f,"Crossing",4.36f);
+        survey(30,{-1.57f,1.42f,-5.73f},1.207f,.017f,"Stall",3.29f);
+        survey(25,{-.15f,2.41f,-7.86f},.07f,.375f,"Skyline",4.53f);
+        survey(50,{.07f,1.52f,.62f},-.39f,.08f,"Peregrine",4.6f);
+        survey(50,{-2.24f,1.36f,-3.04f},1.124f,-.127f,"Engine",4.61f);
+        survey(25,{-1.46f,1.53f,1.12f},.843f,-.128f,"Grocer",3.7f);
+        survey(25,{2.27f,1.52f,-.934f},-1.368f,-.163f,"Stand",4.5f);
+        survey(25,{2.88f,1.41f,-7.39f},-.895f,-.156f,"Melons",3.8f);
+        survey(50,{2.1f,1.63f,-6.12f},-.836f,-.082f,"Boiler",2.77f);
+        preview(25,.27f);
+        survey(25,{-2.22f,1.49f,-g.plan.bay-6.39f},.968f,.068f,"Shutters",3.58f);
+        survey(10,{0,2.86f,-12.82f},-.41f,.295f,"Towers",4.43f);
+        survey(73,{.11f,1.39f,.52f},.62f,.107f,"Breach",5.46f);
+        preview(25,.47f);frame(.35f,.073f,"Patrol");
+        return;
+    }
     survey(25,{1.89f,1.43f,1.4f},.43f,.146f,"NightMarket",4.1f);
     survey(26,{-.83f,1.54f,.65f},-.46f,.21f,"ShopLights",2.06f);
     survey(25,{-.91f,1.61f,.91f},.91f,.137f,"TeaHouse",2.8f);
@@ -334,7 +390,7 @@ static int run(const vector<std::wstring>&args){
     }
     if(!vr)r.initDevice(nullptr,has(L"--warp"),dx12);
     r.setup(fast);
-    if(still){capture(r,out,fast,project);return 0;}
+    if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}
     int w=vr?700:fast?1152:1600;
     w=min(w,(GetSystemMetrics(SM_CXSCREEN)-60)&~15);
     int h=vr?int(w*float(vr->height)/vr->width):w*9/16;

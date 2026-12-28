@@ -45,7 +45,6 @@ void passage(Mesh &m,const Game &g){
     if(g.slot()!=4)linkHall(m,gate,g.index+2,strip);
     // Bridge threshold overlaps the last row of the original deck slightly below grade.
     m.box({0,-.11f,-14.44f},{7.49f,.204f,.96f},iron);
-    const char *district[]={"PUMP","OUTFLOW","RELAY","EXCHANGE","LIFT","RAMEN","METRO","COLD","MED 24","ORBIT","HULL","ARCHIVE","RING","SPINE","BRIDGE"};
     for(auto &b:g.plan.walls){
         if(b.type>=route::Building&&b.type!=route::Shutter)continue;
         V p=b.p;float x=p.x,z=p.z,w=b.w,h=b.h,d=b.d,s=x>0?1.f:-1.f;
@@ -53,8 +52,22 @@ void passage(Mesh &m,const Game &g){
         if(b.type==route::Shutter){
             shutter(m,-z,0,red);
         }else if(b.type==route::Freight){
-            // Actual stacked CC0 cases are drawn by streets::City.
+            // Retain the footprint and sight barrier. Break up stacked cover
+            // with an enamel rack and two straps around the scanned cargo.
             m.box({0,.072f,0},{w,.144f,d},basalt);
+            if(!hull){
+                if(g.act()==0&&z> -14.f&&h<1.5f)continue;
+                for(float k:{-1.f,1.f}){
+                    m.box({k*(w*.5f-.037f),h*.5f,0},{.072f,h,d},iron);
+                    float strap=k*w*.263f;
+                    for(float t:{1.f,-1.f})
+                        m.box({strap,h*.5f,t*(d*.5f+.013f)},{.049f,h,.029f},k<0?black:paint);
+                    m.box({strap,h+.027f,0},{.049f,.031f,d+.048f},black);
+                }
+                m.box({0,h-.037f,0},{w,.083f,d},basalt);
+                m.box({0,h-.108f,d*.5f+.018f},{w*.232f,.037f,.041f},strip);
+                continue;
+            }
             for(int j=0;j<(h>1.5f?2:1);j++){
                 float y=.55f+1.04f*j;
                 for(float k:{-1.f,1.f}){
@@ -71,10 +84,25 @@ void passage(Mesh &m,const Game &g){
         }else if(b.type==route::Edge){
             if(z>-14.f)continue;
             m.f=Frame{p}.rotateY(-s*pi*.5f);
-            m.box({0,h*.5f,-.04f},{d,h,w-.08f},wall);
+            if(neon){
+                m.box({0,-.106f,-.22f},{8.69f,.21f,1.67f},iron);
+                m.box({0,h*.5f,-.83f},{d,h,.24f},wall);
+                m.box({0,h*.5f+1.48f,-.04f},{d,h-2.96f,w-.08f},wall);
+                for(float t:{-1.f,1.f})m.box({t*(d+8.47f)*.25f,1.5f,-.04f},{(d-8.47f)*.5f,3,w-.08f},wall);
+                m.box({0,.086f,-.17f},{8.56f,.175f,1.14f},basalt);
+                m.box({0,2.94f,.24f},{8.67f,.18f,.6f},iron);
+                m.box({0,2.848f,.5f},{7.94f,.029f,.082f},s<0?strip:second);
+            }else m.box({0,h*.5f,-.04f},{d,h,w-.08f},wall);
             int count=max(3,int(d/3.98f));
             for(int i=0;i<count;i++){
                 float u=(i+.5f)*d/count-d*.5f;
+                if(neon&&fabsf(u)<4.28f+d/count*.5f)continue;
+                if(hull&&(g.index+i+int(s>0))%2==0){
+                    m.box({u,1.73f,.22f},{3.17f,1.68f,.204f},black);
+                    for(float t:{-.83f,.83f})m.box({u,1.73f+t,.367f},{3.22f,.088f,.421f},iron);
+                    m.box({u,2.49f,.599f},{2.14f,.045f,.054f},strip);
+                    continue;
+                }
                 m.plate({u,1.88f,.343f},{d/count-.134f,3.38f,.104f},.17f,basalt,.041f);
                 m.box({u,1.871f,.404f},{3.24f,2.65f,.042f},black);
                 int theme=(i+g.index+int(s>0))%4;
@@ -84,14 +112,11 @@ void passage(Mesh &m,const Game &g){
                     m.box({u,1.72f,.444f},{3.19f,2.29f,.048f},theme%2?M(0x194767,Glass):zinc);
                     for(int j=0;j<14;j++)m.box({u,.72f+.154f*j,.48f},{3.18f,.036f,.046f},j==12?c:iron);
                     m.box({u,.557f,.487f},{3.29f,.12f,.23f},iron);
-                    const char* labels[]={"SODA","NIGHT","VOLT","RICE"};
-                    sign(m,{u,3.124f,.538f},i==2?district[g.mission()]:labels[theme],.306f,c);
                     for(float k:{-1.f,1.f})m.box({u+k*1.64f,1.89f,.481f},{.046f,2.56f,.047f},c.scaled(.38f));
                 }else{
                     m.plate({u,1.93f,.403f},{3.01f,2.04f,.15f},.23f,iron,.053f);
                     for(int j=0;j<5;j++)m.box({u-.59f,1.28f+j*.234f,.49f},{1.21f,.157f,.052f},black);
                     m.box({u+.79f,1.85f,.478f},{.93f,1.65f,.06f},paint);
-                    m.text({u+.79f,1.59f,.512f},two(i+1),.38f,ivory,.142f,true);
                     m.box({u,3.07f,.46f},{2.63f,.073f,.063f},i%2?strip:skyLamp);
                 }
                 m.box({u-d/count*.5f,.99f,.42f},{.112f,2,.21f},iron);
@@ -107,7 +132,6 @@ void passage(Mesh &m,const Game &g){
                 m.plate({k*4.41f,2.11f,.41f},{4.54f,4.04f,.29f},.413f,wall,.07f);
                 m.box({k*2.04f,2.2f,.59f},{.203f,4.46f,.41f},zinc);
                 m.box({k*3.16f,1.5f,.61f},{1.23f,2.74f,.08f},paint);
-                m.text({k*3.16f,1.33f,.66f},two(g.index+1),.43f,ivory,.136f,true);
             }
             m.box({0,1.91f,.43f},{3.94f,3.79f,.16f},black);
             for(int j=0;j<15;j++)m.box({0,.126f+j*.238f,.548f},{3.89f,.211f,.153f},basalt);
@@ -116,7 +140,6 @@ void passage(Mesh &m,const Game &g){
             m.box({0,1.27f,0},{w,2.54f,d},wall);
             m.f=Frame{p}.rotateY(pi);
             m.box({0,2.49f,.2f},{6.97f,.067f,.062f},second);
-            m.text({0,1.35f,.22f},"ENTRY  /  "+two(g.index+1),.352f,ivory,.127f,true);
         }else{
             m.box({0,h*.5f,0},{w,h,d},wall);
             for(int j=0;j<4;j++){
@@ -129,7 +152,6 @@ void passage(Mesh &m,const Game &g){
                     float width=min(3.44f,a-.32f);
                     m.plate({0,1.24f,t+.033f},{width,1.66f,.134f},.194f,basalt,.04f);
                     for(int k=0;k<5;k++)m.box({0,.73f+k*.22f,t+.119f},{width-.29f,.13f,.08f},iron);
-                    if(a>3.66f&&h>3.21f)sign(m,{0,h-.62f,t+.17f},district[g.mission()],.283f,j%2?strip:second);
                 }
             }
             if(b.type==route::Room){
@@ -160,10 +182,8 @@ void passage(Mesh &m,const Game &g){
             m.box({k*span*.63f,4.42f,-depth+.21f},{1.18f,.082f,.041f},strip);
         }
         m.box({0,4.68f,-depth},{span*2+.42f,.453f,.536f},iron);
-        if(depth<gate-3){
-            string text=depth<22?g.plan.district:g.job()==story::Duel?"DANGER":district[g.mission()];
-            sign(m,{0,4.51f,-depth+.41f},text,min(.347f,5.64f/float(text.size())),depth<22?strip:second);
-        }
+        if(depth>22&&depth<gate-3&&g.job()==story::Duel)
+            sign(m,{0,4.51f,-depth+.41f},"DANGER",.27f,second);
     }
     if(!g.plan.sky)for(int j=0;j<4;j++){
         float z=-26.f-j*6.13f;

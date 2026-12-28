@@ -34,11 +34,13 @@ struct LightField:rift::Irradiance {
             if(o.farField)continue;
             int k=int(o.kind);Frame f=o.transform.frame();
             V dim=city.parts[k].size;
+            if(k==streets::Teishoku||k==streets::Downpipe||k==streets::Extinguisher)continue;
+            bool open=k==streets::Bazaar||k==streets::Shutters;
             for(float x=-dim.x*.41f;x<dim.x*.45f;x+=.3f)
                 for(float y=.1f;y<dim.y*.93f;y+=.3f)
-                    for(float z=-dim.z*.4f;z<dim.z*(k<6?.03f:.35f);z+=.3f)
+                    for(float z=-dim.z*.4f;z<dim.z*(open?-.19f:k<6?.03f:.35f);z+=.3f)
                         write(f.pt({x,y,z}),{},.72f);
-            if(k<6||k==streets::Drinks||k==streets::Pod){
+            if(k<6||k==streets::Bazaar||k==streets::Drinks||k==streets::Pod){
                 V tone=k==streets::Pod||k==streets::Drinks?V{.15f,.67f,1}:V{1,.32f,.068f};
                 for(int i=-3;i<=3;i++)write(f.pt({dim.x*i*.123f,dim.y*.634f,dim.z*.489f}),tone*.872f,0);
             }

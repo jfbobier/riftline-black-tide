@@ -263,7 +263,7 @@ struct Renderer:rift::Graphics {
         });
     }
     void begin(const Game &game,float aspect,float tanY,bool paused){
-        city.prepare(game);
+        city.prepare(game,low);
         stream(game);
         timing.begin(ctx.Get());
         for(int j=0;j<3;j++)tex(j+6,materials.maps[j].Get());

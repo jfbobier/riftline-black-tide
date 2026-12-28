@@ -16,7 +16,6 @@ void crate(Mesh &m, Frame base,float s){
         m.box({.55f*i*s,.5f*s,0},{.10f*s,1.05f*s,1.12f*s},zinc);
         m.box({.55f*i*s,.77f*s,.57f*s},{.105f*s,.19f*s,.02f},yellow);
     }
-    m.text({-.39f*s,.42f*s,.547f*s},"AC-4",s*.145f,ivory,.165f);
     for(int k=0;k<3;k++){
         m.box({0,s*(.18f+.052f*k),.545f*s},{.82f*s,.027f*s,.033f*s},black);
         m.box({0,s*(.198f+.052f*k),.555f*s},{.82f*s,.007f*s,.02f*s},zinc);
@@ -152,8 +151,6 @@ void stationSide(Mesh &m,int side){
     m.box({s*6,3.6f,z},{4.04f,8.7f,2.7f},dark);
     m.box({s*6.14f,3.55f,z+1.4f},{3.73f,8.4f,.25f},concrete);
     m.box({s*6.2f,3.35f,z+1.59f},{3.79f,2.91f,.12f},side<0?rust:basalt);
-    m.text({s*6.14f,2.4f,z+1.661f},side<0?"07":"08",1.46f,ivory,.161f,true);
-    m.text({s*6.14f,4.18f,z+1.664f},"SPILLWAY",.217f,ivory,.13f,true);
     for(int j=0;j<6;j++)m.box({s*6,5.23f+.28f*j,z+1.57f},{3.76f,.177f,.31f},iron);
     for(int j=0;j<2;j++){
         float x=s*(4.20f+j*3.67f);
@@ -177,14 +174,15 @@ void stationSide(Mesh &m,int side){
         m.tube({s*5.3f,y,7},{s*5.3f,y,z+1.71f},.28f,j?rust:zinc,18);
         for(int i=-3;i<=3;i++)m.tube({s*5.3f,y,i*2.f},{s*5.3f,y,i*2.f+.14f},.34f,black,14);
     }
-    for(int i=0;i<8;i++){
-        float zz=3.f-i*2.3f;
-        m.box({4.58f*s,.13f,zz},{.6f,.26f,2.26f},iron);
-        m.box({4.55f*s,.79f,zz},{.08f,1.18f,.08f},zinc);
-        m.box({4.55f*s,.39f,zz},{.14f,.59f,.14f},basalt);
-        m.box({4.55f*s,.34f,zz},{.16f,.077f,.161f},arc);
+    float motor=side<0?-5.98f:-7.76f;
+    m.box({4.88f*s,.123f,motor},{1.61f,.266f,1.88f},basalt);
+    for(float zz:{-.83f,-3.22f}){
+        m.box({4.54f*s,.09f,zz},{.66f,.185f,1.21f},basalt);
+        for(float t:{1.f,-1.f})m.tube({4.58f*s,.29f,zz+t*.23f},{5.29f*s,.49f,zz+t*.23f},.066f,iron,9);
     }
-    for(float y:{.79f,1.37f})m.tube({4.55f*s,y,4},{4.55f*s,y,-13.2f},.048f,y>1?yellow:iron,8);
+    m.box({s*5.91f,1.94f,z+1.86f},{2.53f,.139f,.62f},basalt);
+    m.box({s*5.92f,3.44f,z+1.83f},{2.72f,.176f,.54f},iron);
+    m.box({s*5.92f,3.32f,z+1.98f},{1.71f,.066f,.157f},arc);
 }
 void build(Mesh &m,bool rear){
     horizon(m);
@@ -214,11 +212,7 @@ void build(Mesh &m,bool rear){
                 m.box({s*3.72f,.058f,z},{.185f,.03f,.82f},skyLamp);
             }
         }
-        for(int k=0;k<2;k++){
-            auto base=Frame{{4.19f*s,.05f,s>0?-4.91f:-6.34f}}.rotateY(.08f*s);
-            if(k && s>0)crate(m,base.at({.27f,0,-1.27f}).rotateY(-.24f),.78f);
-            else if(!k)crate(m,base,.79f);
-        }
+
     }
     for(int i:{-5,-4,-3,3,4,5}){
         m.box({i*1.76f,.61f,-13.38f},{1.7f,1.22f,.84f},dark);
@@ -228,8 +222,6 @@ void build(Mesh &m,bool rear){
         for(int k=0;k<4;k++)m.box({i*1.76f,.34f+k*.12f,-12.88f},{1.12f,.061f,.054f},black);
         for(float k:{-1.f,1.f})m.box({i*1.76f+k*.72f,.77f,-12.89f},{.086f,.65f,.15f},yellow);
     }
-    m.f=Frame{{0,.008f,-4.6f}}.rotateX(-pi*.5f);
-    m.text({},"KEEP CLEAR",.31f,ivory,.15f,true);m.f={};
     for(int i=0;i<6;i++)
         m.cable({-7,8.f+i*.25f,-8.f+i*.31f},{7,8.3f,-11.f+i*.57f},1.75f+i*.47f,.037f+(i%2)*.041f,black);
     for(int i=0;i<3;i++)m.cable({-6,7.f-i*.43f,3},{6,6.87f,-6.7f-i},1.32f+i*.21f,.047f,black);
@@ -239,8 +231,6 @@ void build(Mesh &m,bool rear){
     m.plate({0,2.4f,5.75f},{7,5.5f,.7f},.63f,iron,.11f);
     for(int i=0;i<13;i++)m.box({0,.18f+i*.35f,5.28f},{6.08f,.32f,.31f},basalt);
     m.box({0,4.72f,5.28f},{3.72f,.175f,.21f},skyLamp);
-    m.f=Frame{{0,2.1f,5.08f}}.rotateY(pi);
-    m.text({},"RIFTLINE",.47f,ivory,.14f,true);
     m.f={};
 }
 }

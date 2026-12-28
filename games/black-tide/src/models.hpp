@@ -411,7 +411,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
         }else{
             float sz=vr?.021f:.018f;
             string heading=g.drill>=0?("KITE   /   DRILL   "+two(g.drill+1)+" OF 06"):
-                id+"   /   "+(g.body().z<-18.f?g.location():story::caps(g.chapter().view));
+                (g.body().z<-18.f?g.location():story::caps(g.chapter().view));
             float panelWidth=.025f+max(heading.size()*.016f,job.size()*sz*1.067f);
             rect(-w-.012f,h-.061f,panelWidth,.083f,shade);
             rect(-w-.012f,h-.061f,.004f,.083f,amber);
@@ -422,8 +422,10 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
             M ink=g.secured?blue:amber;
             V f=norm(route::flat(-g.player.head.z)),side=cross(f,Y);
             float angle=atan2f(dot(g.bearing,side),dot(g.bearing,f));
-            float cx=w-.256f,cy=h-.018f;
-            rect(cx-.045f,h-.061f,.319f,.083f,shade);
+            string action=g.actionText();
+            bool forward=g.drill<0&&action=="ADVANCE";
+            float cx=w-(forward?.124f:.256f),cy=h-.018f;
+            rect(cx-.045f,h-.061f,forward?.186f:.319f,.083f,shade);
             m.f=base.at({cx,cy,0}).rotateZ(-angle);
             m.beam({0,-.018f,0},{0,.021f,0},.004f,.004f,ink);
             for(float s:{-1.f,1.f})m.beam({.016f*s,.003f,0},{0,.022f,0},.004f,.004f,ink);
@@ -432,8 +434,8 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
             if(g.drill>=0){
                 label(cx+.041f,cy+.006f,g.wonDrill?"PASSED":"PRACTICE",.017f,ink);
                 metres=vr?"A RESET   Y NEXT":"E RESET   Q NEXT";
-            }else label(cx+.041f,cy+.006f,g.actionText(),.017f,ink);
-            label(cx+.041f,cy-.026f,metres,g.drill>=0?.012f:.018f,white);
+            }else if(!forward)label(cx+.041f,cy+.006f,action,.017f,ink);
+            label(cx+.041f,cy-(forward?.008f:.026f),metres,g.drill>=0?.012f:.018f,white);
             // Warn only on imminent, unobstructed attacks outside the
             // forward view. The HUD never reveals someone through cover.
             for(int s:{-1,1}){

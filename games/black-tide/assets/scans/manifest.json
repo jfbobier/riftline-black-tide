@@ -1,0 +1,476 @@
+[
+  {
+    "id": "Bazaar",
+    "title": "London Zoo Indian Stall",
+    "creator": "artfletch (https://sketchfab.com/artfletch)",
+    "source": "https://sketchfab.com/3d-models/london-zoo-indian-stall-118fbe3dfaeb45e78250e66fdbcb6406",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-069/118fbe3dfaeb45e78250e66fdbcb6406.glb",
+    "sha256": "1ffb00d1a6a31ecf26a84092510cc1a0f815a0e40da4679acbab675a273f171f",
+    "dimensions": [
+      4.53,
+      3.09,
+      2.58
+    ],
+    "triangles": 37000,
+    "resolution": 1024,
+    "roughness": 0.73,
+    "metal": 0.035,
+    "gain": 1.17,
+    "crop": [
+      0.048,
+      0.148,
+      0.07,
+      0.884,
+      0.9,
+      0.84
+    ]
+  },
+  {
+    "id": "Produce",
+    "title": "Supermarket Fruit",
+    "creator": "SyntaX (https://sketchfab.com/syntaxcg)",
+    "source": "https://sketchfab.com/3d-models/supermarket-fruit-aeeddc5692234bb793460be149e611db",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-142/aeeddc5692234bb793460be149e611db.glb",
+    "sha256": "b5cdc0ea08b4a7d9b73ec71d5589b920e8407390b9a24729a4eaa491ddac3212",
+    "dimensions": [
+      2.66,
+      1.3,
+      1.08
+    ],
+    "triangles": 21500,
+    "resolution": 1024,
+    "roughness": 0.69,
+    "metal": 0.018,
+    "gain": 1,
+    "crop": [
+      0,
+      0.029,
+      0.029,
+      0.972,
+      1,
+      0.772
+    ],
+    "note": "The author description also grants CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/)."
+  },
+  {
+    "id": "Portico",
+    "title": "Restaurant Facade 01",
+    "creator": "joeshu (https://sketchfab.com/joeshu)",
+    "source": "https://sketchfab.com/3d-models/restaurant-facade-01-4720a3d5c9344090936183cb3a273e76",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-063/4720a3d5c9344090936183cb3a273e76.glb",
+    "sha256": "f60b3af3433b690e217f63d06b27edefb0110edde3939321d6678adbddf67dab",
+    "dimensions": [
+      4.79,
+      4.02,
+      1.08
+    ],
+    "triangles": 34400,
+    "resolution": 1024,
+    "roughness": 0.79,
+    "metal": 0.03,
+    "gain": 1.12,
+    "crop": [
+      0,
+      0.04,
+      0,
+      1,
+      1,
+      0.84
+    ]
+  },
+  {
+    "id": "Shutters",
+    "title": "A Shop in Friedrichshain, Berlin",
+    "creator": "Azad Balabanian (https://sketchfab.com/azadbal)",
+    "source": "https://sketchfab.com/3d-models/a-shop-in-friedrichshain-berlin-db31aa66748d4146b52def68294b86ee",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-147/db31aa66748d4146b52def68294b86ee.glb",
+    "sha256": "7bf58d8dc9de2f947c9371017d538e40ada72d040d9bfa5bf135001e79c8781d",
+    "dimensions": [
+      8.53,
+      2.78,
+      1.28
+    ],
+    "triangles": 24200,
+    "resolution": 2048,
+    "roughness": 0.75,
+    "metal": 0.1,
+    "gain": 1.06,
+    "crop": [
+      0,
+      0.035,
+      0.13,
+      1,
+      1,
+      1
+    ],
+    "yaw": -90
+  },
+  {
+    "id": "Melons",
+    "title": "Watermelons",
+    "creator": "Keith Ito (https://sketchfab.com/keithito)",
+    "source": "https://sketchfab.com/3d-models/watermelons-5adb698e7afa4054bce8faa29418bfa2",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-135/5adb698e7afa4054bce8faa29418bfa2.glb",
+    "sha256": "00ca9169eb9c21de0261e3499a3e7a8fd2e2fa39a794e6a3eb0ea42428b443bf",
+    "dimensions": [
+      3.58,
+      1.11,
+      1.04
+    ],
+    "triangles": 16400,
+    "resolution": 1024,
+    "roughness": 0.68,
+    "metal": 0.018,
+    "gain": 1
+  },
+  {
+    "id": "Teishoku",
+    "title": "Japanese set meal:日本の定食",
+    "creator": "kazugoru (https://sketchfab.com/kazugoru)",
+    "source": "https://sketchfab.com/3d-models/japanese-set-meal-d94ba23210b94af2b72124fc6fd62f41",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-032/d94ba23210b94af2b72124fc6fd62f41.glb",
+    "sha256": "0acc54e85874b71988c4357693f430eb7f1b4924aced3620ae1243334f6ca6a4",
+    "dimensions": [
+      0.5,
+      0.097,
+      0.366
+    ],
+    "triangles": 10900,
+    "resolution": 768,
+    "roughness": 0.53,
+    "metal": 0.022,
+    "gain": 1.02,
+    "crop": [
+      0.026,
+      0.165,
+      0.06,
+      0.96,
+      1,
+      0.96
+    ]
+  },
+  {
+    "id": "Refuse",
+    "title": "Trash bags scan",
+    "creator": "daftvid (https://sketchfab.com/daftvid)",
+    "source": "https://sketchfab.com/3d-models/trash-bags-scan-47f19fd492fc4707bf3222c697dcbaca",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-082/47f19fd492fc4707bf3222c697dcbaca.glb",
+    "sha256": "dab7abfdf527a77c5d4ba4b9d953a1d05ddf3ba239a33945f7bdafaceafa96ae",
+    "dimensions": [
+      1.07,
+      0.56,
+      1.05
+    ],
+    "triangles": 6200,
+    "resolution": 768,
+    "roughness": 0.53,
+    "metal": 0.016,
+    "gain": 1
+  },
+  {
+    "id": "Cabinet",
+    "title": "Electric box scan No. 1",
+    "creator": "3Dystopia (https://sketchfab.com/Dystopia)",
+    "source": "https://sketchfab.com/3d-models/electric-box-scan-no-1-d3782e5dca504e5f8cd9d601e84f6c71",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-154/d3782e5dca504e5f8cd9d601e84f6c71.glb",
+    "sha256": "52994027e5a331eb4090ea21aa49199078c8650d72800ddc61dbb05587afc035",
+    "dimensions": [
+      0.86,
+      1.32,
+      0.36
+    ],
+    "triangles": 2040,
+    "resolution": 1024,
+    "roughness": 0.6,
+    "metal": 0.33,
+    "gain": 1.02
+  },
+  {
+    "id": "Switchgear",
+    "title": "Electric box scan No. 11",
+    "creator": "3Dystopia (https://sketchfab.com/Dystopia)",
+    "source": "https://sketchfab.com/3d-models/electric-box-scan-no-11-253d13523bfc44f8b74563295f22ac78",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-069/253d13523bfc44f8b74563295f22ac78.glb",
+    "sha256": "53873dbc600afc34b40417e75d3178bd6ed10eaa47b9970c514fd9cba1300346",
+    "dimensions": [
+      0.762,
+      1.24,
+      0.324
+    ],
+    "triangles": 8100,
+    "resolution": 768,
+    "roughness": 0.62,
+    "metal": 0.29,
+    "gain": 1,
+    "crop": [
+      0,
+      0.083,
+      0,
+      0.54,
+      1,
+      0.32
+    ]
+  },
+  {
+    "id": "Bypass",
+    "title": "Industrial Valve",
+    "creator": "craggle (https://sketchfab.com/craggle)",
+    "source": "https://sketchfab.com/3d-models/industrial-valve-df2d9aaa9d504d00af2ab383b7190f16",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-004/df2d9aaa9d504d00af2ab383b7190f16.glb",
+    "sha256": "dcdea78ff1c6a3c3418489f572c4e709e883407130caa1ec1c7ff347b903b2ec",
+    "dimensions": [
+      1.94,
+      0.939,
+      0.412
+    ],
+    "triangles": 13500,
+    "resolution": 1024,
+    "roughness": 0.62,
+    "metal": 0.37,
+    "gain": 1.14
+  },
+  {
+    "id": "Stopcock",
+    "title": "Pipe Wheel 3D scan",
+    "creator": "grafi (https://sketchfab.com/zdenkoroman)",
+    "source": "https://sketchfab.com/3d-models/pipe-wheel-3d-scan-5b8d5bb5ecdd4d8a80f71eabd4d08249",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-118/5b8d5bb5ecdd4d8a80f71eabd4d08249.glb",
+    "sha256": "dc6c7c5982cf760dbe78963628688e1d83b8be2c38a4afe4804886e361667168",
+    "dimensions": [
+      0.43,
+      0.39,
+      0.174
+    ],
+    "triangles": 5700,
+    "resolution": 512,
+    "roughness": 0.63,
+    "metal": 0.43,
+    "gain": 1
+  },
+  {
+    "id": "Compressor",
+    "title": "Gast vacuum pump 3d scan",
+    "creator": "Seth Hamer (https://sketchfab.com/SethHamer)",
+    "source": "https://sketchfab.com/3d-models/gast-vacuum-pump-3d-scan-e0226b665cde4b68a3687f5daed2dafd",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-018/e0226b665cde4b68a3687f5daed2dafd.glb",
+    "sha256": "34f0d1dd9198fc7883235f620d8ffcad50d16de706064b80b75731b45a7a1534",
+    "dimensions": [
+      1.32,
+      0.81,
+      1.16
+    ],
+    "triangles": 15700,
+    "resolution": 1024,
+    "roughness": 0.57,
+    "metal": 0.42,
+    "gain": 1.66
+  },
+  {
+    "id": "Powerplant",
+    "title": "Diesel engine Junkers Jumo-205",
+    "creator": "3dhdscan (https://sketchfab.com/3dhdscan)",
+    "source": "https://sketchfab.com/3d-models/diesel-engine-junkers-jumo-205-adafd57701964db3b347b5bfeaa8d168",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-086/adafd57701964db3b347b5bfeaa8d168.glb",
+    "sha256": "cb2fbe60a5c78591f8af849c630891ff433bb4512ed89dafa99c0b04bd9fd5d1",
+    "dimensions": [
+      2.65,
+      1.53,
+      0.91
+    ],
+    "triangles": 32800,
+    "resolution": 1024,
+    "roughness": 0.52,
+    "metal": 0.41,
+    "gain": 1.21,
+    "crop": [
+      0,
+      0.352,
+      0.14,
+      1,
+      1,
+      0.91
+    ]
+  },
+  {
+    "id": "Extinguisher",
+    "title": "Fire Extinguisher Old Rusty 3D Scan",
+    "creator": "grafi (https://sketchfab.com/zdenkoroman)",
+    "source": "https://sketchfab.com/3d-models/fire-extinguisher-old-rusty-3d-scan-70a4fdec06c64372ba3a96ae49257ce1",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-033/70a4fdec06c64372ba3a96ae49257ce1.glb",
+    "sha256": "49c1029a3c90350562148149f7b6d3438460c993fc266a901adaaf8532f5fa92",
+    "dimensions": [
+      0.269,
+      0.647,
+      0.19
+    ],
+    "triangles": 6200,
+    "resolution": 512,
+    "roughness": 0.59,
+    "metal": 0.31,
+    "gain": 1.24,
+    "yaw": 179
+  },
+  {
+    "id": "Blocks",
+    "title": "Construction Pallet - Photoscan (Optimized)",
+    "creator": "GameDev Nick (https://sketchfab.com/GameDevNick) / Coozy",
+    "source": "https://sketchfab.com/3d-models/construction-pallet-photoscan-optimized-ee1dc525a33d499bbad75c4e110050cd",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-042/ee1dc525a33d499bbad75c4e110050cd.glb",
+    "sha256": "a0a202399eafff3bc6c18cee555a721ea341a17faea3626f541336ac118298b9",
+    "dimensions": [
+      1.63,
+      0.94,
+      1.31
+    ],
+    "triangles": 12800,
+    "resolution": 1536,
+    "roughness": 0.89,
+    "metal": 0.016,
+    "gain": 1.05
+  },
+  {
+    "id": "Downpipe",
+    "title": "Pipe scan No. 6",
+    "creator": "3Dystopia (https://sketchfab.com/Dystopia)",
+    "source": "https://sketchfab.com/3d-models/pipe-scan-no-6-03521f8244b649239a9be612966085a5",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-000/03521f8244b649239a9be612966085a5.glb",
+    "sha256": "1fed4f5de203a3b7cf7701a473a1e064f4015abbbeb73b16624cfe386b4368b2",
+    "dimensions": [
+      0.312,
+      2.73,
+      0.51
+    ],
+    "triangles": 5800,
+    "resolution": 512,
+    "roughness": 0.59,
+    "metal": 0.36,
+    "gain": 1
+  },
+  {
+    "id": "Scree",
+    "title": "RUBBLE PILE - SCAN",
+    "creator": "Colin.Greenall (https://sketchfab.com/Colin.Greenall)",
+    "source": "https://sketchfab.com/3d-models/rubble-pile-scan-be4004fb62df4f6ab4869e1f7c339867",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-151/be4004fb62df4f6ab4869e1f7c339867.glb",
+    "sha256": "bbdaebc5e1ecd37b8cb6414a7d5de7cfc95373ff23fb351542a7e340931f260f",
+    "dimensions": [
+      1.83,
+      0.417,
+      1.75
+    ],
+    "triangles": 9400,
+    "resolution": 768,
+    "roughness": 0.87,
+    "metal": 0.015,
+    "gain": 1,
+    "crop": [
+      0.04,
+      0.114,
+      0.04,
+      0.96,
+      1,
+      0.96
+    ]
+  },
+  {
+    "id": "Stacker",
+    "title": "Stacker Crate | Photogrammetry",
+    "creator": "JCodes (https://sketchfab.com/JCodes)",
+    "source": "https://sketchfab.com/3d-models/stacker-crate-photogrammetry-2b051c607f964e0ebb9c872177e4da4d",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-135/2b051c607f964e0ebb9c872177e4da4d.glb",
+    "sha256": "6afc6572ece8b1fa237e7ef6ed9466992b44e25fef471da8878729ff380ea950",
+    "dimensions": [
+      1.72,
+      1.038,
+      1.06
+    ],
+    "triangles": 9800,
+    "resolution": 1024,
+    "roughness": 0.77,
+    "metal": 0.012,
+    "gain": 1.55,
+    "crop": [
+      0,
+      0.035,
+      0,
+      1,
+      1,
+      1
+    ],
+    "yaw": 0
+  },
+  {
+    "id": "Dispatch",
+    "title": "Pallet+Boxes+Forklift  .::RAWscan::.",
+    "creator": "Andrea Spognetta (Spogna) (https://sketchfab.com/spogna)",
+    "source": "https://sketchfab.com/3d-models/palletboxesforklift-rawscan-c2cf485ab7ca42c78807e72d8952cc5a",
+    "license": "https://creativecommons.org/licenses/by/4.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-072/c2cf485ab7ca42c78807e72d8952cc5a.glb",
+    "sha256": "447baaf47eead52785cbe10f603ce465af63a5ed2fe96164533ee1f5e8349a21",
+    "dimensions": [
+      1.48,
+      2.012,
+      1.035
+    ],
+    "triangles": 21200,
+    "resolution": 1024,
+    "roughness": 0.79,
+    "metal": 0.06,
+    "gain": 1.12,
+    "crop": [
+      0.073,
+      0.04,
+      0.13,
+      0.805,
+      1,
+      0.77
+    ],
+    "yaw": 90
+  },
+  {
+    "id": "Boiler",
+    "title": "Boiler from the puffer “VIC 32”",
+    "creator": "Scottish Maritime Museum (https://sketchfab.com/ScottishMaritimeMuseum)",
+    "source": "https://sketchfab.com/3d-models/boiler-from-the-puffer-vic-32-884ed11e38054aa48a3db1d9025c881d",
+    "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download": "https://huggingface.co/datasets/allenai/objaverse/resolve/main/glbs/000-126/884ed11e38054aa48a3db1d9025c881d.glb",
+    "sha256": "d2d365eb391557358088a79524e681aeab96c0f2b4e447f49059c088536cebb4",
+    "dimensions": [
+      1.69,
+      3.67,
+      1.62
+    ],
+    "triangles": 15400,
+    "resolution": 1024,
+    "roughness": 0.63,
+    "metal": 0.47,
+    "gain": 1.02,
+    "crop": [
+      0,
+      0.036,
+      0,
+      1,
+      1,
+      1
+    ],
+    "yaw": 180
+  }
+]

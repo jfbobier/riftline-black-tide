@@ -1,8 +1,17 @@
-# Black Tide · Kinetics · Verification
+# Black Tide · Street Level · Verification
 
 ## What ran
 
 These are Windows x64 checks on the laptop's AMD Radeon 780M. Headset comfort, real controller ergonomics, remote streaming latency and actual NVIDIA frame times still need a human headset test. There is no measured 100 Hz claim.
+
+### Scenery and scan conversion
+
+* `Riftline.exe --capture --scans --dx12` validates the 75 checkpoint placement lists and writes 21 BMPs, including market close-ups and a normal gameplay frame. Use an empty working directory for captures. At the starting head position, the 75 lists contained 599 near, 516 middle and 1,574 distant scan instances plus 225 skyline cards. Counts are before frustum culling. A mesh can appear multiple times in a section.
+* `python games/black-tide/tools/BakeScans.py /tmp/rift-models --check` checked vertex attributes, indices, dimensions and image files for all 20 models. The sources contain 5,599,918 triangular faces before cropping. One copy of every baked model totals 308,878 / 123,520 / 72,284 triangles across the near / middle / distant lists. These catalog totals are not frame or speed measurements.
+* Verified source digests and embedded attribution. Fresh downloads of Cabinet and Boiler, converted by the standalone engine, matched the game's six files byte-for-byte on the same Arch WSL toolchain. Different versions of the unwrap and image libraries may produce different files.
+* The engine smoke test covers shared distance thresholds, hysteresis, azimuth choice and silhouette vertex layout. Four towers have eight projected views each. This is a scenery optimization for distant upright objects. It has no effect on AI, collision or the campaign routes.
+* The simulator ran `--vr --low --window-test` at 1, 26 and 51 with both virtual controllers, music enabled, and no reported Khronos validation warnings or errors. It rendered 660 × 712 per eye. This checks the OpenXR path on the laptop. It does not establish frame rates at headset resolution.
+* For visual review, inspect the market from street level, especially end panels on the scanned produce stands and shadows under the light bars. Some source photos include baked lighting and open backs. The simplified meshes and 45-degree skyline snapshots can show transitions. Distant silhouette cards are for the skyline only.
 
 ### Engine and tools
 

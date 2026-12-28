@@ -17,15 +17,19 @@ void fitting(Mesh&m,const Game&g,Frame frame,int style,M light,M paint){
         m.box({k*.98f,2.42f,.149f},{.072f,.51f,.041f},zinc);
     }
     if(n==5||n==7){
-        // Backlit restaurant menu or refrigerated dispensary.
-        const char* menu[]={"SHIO","TONKOTSU","MISO","TANTAN"};
-        const char* bins[]={"WATER","OXYGEN","PLASMA","ICE"};
-        m.text({0,2.393f,.155f},n==5?"NORI   24":"COLD  /  07",.159f,light,.146f,true);
+        // Refrigerated bottles catch the light at different heights.
         for(int j=0;j<4;j++){
-            float y=2.08f-.343f*j;
-            m.box({0,y-.172f,.151f},{1.61f,.018f,.011f},zinc);
-            m.text({-.69f,y-.06f,.153f},(n==5?menu:bins)[(style+j)%4],.095f,iv,.143f);
-            m.text({.48f,y-.06f,.154f},two(10+(style+j)*2),.113f,readout,.134f);
+            float y=2.21f-.374f*j;
+            m.box({0,y-.042f,.159f},{1.71f,.038f,.112f},zinc);
+            for(int h=-4;h<=4;h++){
+                int pick=(h+4+style+j*3)%7;
+                if(!pick)continue;
+                V p={h*.174f,y,.166f};
+                float height=.164f+.054f*(pick%3);
+                m.tube(p,p+Y*height,.057f,pick%2?blueGlass:paint,8);
+                m.tube(p+Y*height,p+Y*(height+.053f),.053f,iv,8,.022f);
+                m.tube(p+Y*.054f,p+Y*.107f,.058f,pick%3?iv:light,8);
+            }
         }
         m.box({0,.66f,.161f},{1.91f,.088f,.196f},iron);
         for(int j=-4;j<=4;j++){
@@ -35,7 +39,6 @@ void fitting(Mesh&m,const Game&g,Frame frame,int style,M light,M paint){
         }
     }else if(n==8||n==11){
         // A diagnostic monitor and lines of berth indicators.
-        m.text({0,2.327f,.152f},n==8?"TRIAGE":"CREW  "+two(style+1),.176f,light,.119f,true);
         for(int k=-1;k<=1;k++){
             float y=1.68f+.357f*k;
             if(n==8)for(int i=0;i<18;i++){
@@ -48,13 +51,10 @@ void fitting(Mesh&m,const Game&g,Frame frame,int style,M light,M paint){
         }
         m.box({0,.987f,.145f},{1.71f,.047f,.041f},light);
     }else if(n==3||n==6||n==9||n==13){
-        const char *name=n==3?"CIVIC":n==6?"SKYCAB":n==9?"ORBITAL":"BROADCAST";
-        m.text({0,2.352f,.157f},name,.164f,light,.139f,true);
         for(int j=0;j<5;j++){
             float y=2.034f-j*.236f;
             m.box({-.207f,y,.16f},{1.21f,.136f,.026f},blueGlass);
             for(int h=0;h<3;h++)m.box({-.74f+.403f*h,y,.178f},{.107f+.071f*((j+h+style)%3),.034f,.012f},h?iv:light);
-            m.text({.644f,y-.054f,.15f},two(style*6+j),.121f,j==1?light:readout,.12f,true);
         }
     }else{
         // Pressure gauges, machinery and a powered hub on the wreck.
@@ -70,7 +70,6 @@ void fitting(Mesh&m,const Game&g,Frame frame,int style,M light,M paint){
             V k={sinf(v),cosf(v),0},p={0,1.889f,.228f};
             m.beam(p+k*.35f,p+k*.427f,.03f,.029f,iv);
         }
-        m.text({0,1.793f,.223f},two(style+n+1),.191f,readout,.122f,true);
         m.box({0,.64f,.172f},{1.73f,.089f,.114f},black);
     }
     m.f={};
@@ -89,7 +88,7 @@ void approach(Mesh&m,const Game&g,M light,M paint){
             for(int k=-9;k<=9;k++)m.box({k*.461f,4.84f,z+1.2f},{.056f,1.26f,.058f},iron);
             m.box({0,5.51f,z+1.2f},{9.28f,.117f,.117f},paint);
             for(int k:{-1,1})m.box({k*2.17f,3.987f,z},{3.81f,.061f,.212f},light);
-            if(!j)sign(m,{0,4.85f,z+1.39f},g.plan.district,.312f,light);
+
         }
     }else if(mode==2){
         // Arcade with two solid shop walls along a covered approach.
@@ -99,11 +98,13 @@ void approach(Mesh&m,const Game&g,M light,M paint){
             m.box({0,3.724f,z},{8.12f,.23f,.197f},iron);
             for(int k:{-1,1}){
                 m.box({k*2.04f,3.573f,z},{2.44f,.054f,.177f},j%3?light:skyLamp);
-                m.box({k*3.917f,1.921f,z},{.217f,3.871f,2.588f},lining);
-                fitting(m,g,Frame{{k*3.797f,0,z}}.rotateY(-k*pi*.5f),j,light,paint);
+                if(g.act()!=1||j==0||j==5){
+                    m.box({k*3.917f,1.921f,z},{.217f,3.871f,2.588f},lining);
+                    fitting(m,g,Frame{{k*3.797f,0,z}}.rotateY(-k*pi*.5f),j,light,paint);
+                }
             }
         }
-        sign(m,{0,3.29f,-4.79f},g.plan.district,.271f,light);
+
     }else if(mode==3){
         // Pressure doors and rib collars over a partially enclosed gallery.
         for(int j=0;j<5;j++){
@@ -114,7 +115,7 @@ void approach(Mesh&m,const Game&g,M light,M paint){
                 m.beam({k*4.08f,2.64f,z+.25f},{k*2.63f,4.93f,z+.25f},.051f,.06f,light);
                 m.box({k*3.95f,1.32f,z},{.32f,2.69f,.491f},paint);
             }
-            if(j==1||j==3)sign(m,{0,4.53f,z+.47f},"BAY  "+two(g.index+j),.343f,light);
+
         }
     }else{
         for(int j=-2;j<=2;j++){
@@ -144,7 +145,6 @@ void architecture(Mesh&m,const Game&g){
     const M tile(night?0x986c53:ship?0x4c545d:0x737779,Deck);
     const M wall(ship?0x4f5964:night?0x553648:0x99968c,ship?Steel:Cement);
     const M smoked(0x123349,Glass),warm(0xffae61,Lamp,3.7f);
-    const char *brands[]={"CIVIC WATER","K 60","R F","TITLE CO","LIFT 04","NORI","CAB 24","ICE","MED 24","DEPART","BREACH","IN MEMORIAM","ROTARY","UPLINK","VOSS"};
     Rng r{831313u+g.index*71u};
     approach(m,g,light,enamel);
     int fixture=0;
@@ -252,9 +252,8 @@ void architecture(Mesh&m,const Game&g){
         m.box({0,3.054f,0},{1.96f,.889f,.23f},wall);
         m.box({0,2.592f,0},{2.13f,.128f,.411f},black);
         m.box({0,2.511f,0},{1.71f,.043f,.087f},cool);
-        sign(m,{0,3.012f,.208f},brands[n],min(.279f,2.03f/float(string(brands[n]).size())),light);
+
         m.f=m.f.rotateY(pi);
-        m.text({0,2.89f,.124f},"EXIT  /  "+two(g.index+1),.156f,ivory,.14f,true);
         m.box({0,.009f,0},{1.93f,.018f,.38f},zinc);
         m.box({0,.021f,0},{1.92f,.011f,.043f},light);
     }
@@ -287,15 +286,7 @@ void architecture(Mesh&m,const Game&g){
             m.box({0,1.019f,0},{1.28f,.067f,.847f},ivory);
             m.box({0,.885f,.411f},{1.16f,.053f,.014f},light);
             m.box({0,.53f,.412f},{1.12f,.487f,.019f},black);
-            m.text({0,.46f,.43f},brands[n],min(.16f,.88f/float(string(brands[n]).size())),light,.129f,true);
-            if(n==5){
-                for(int j:{-1,0,1}){
-                    V q={j*.34f,1.062f,.05f};
-                    m.tube(q,q+Y*.098f,.064f,ivory,10,.131f);
-                    m.tube(q+Y*.095f,q+Y*.102f,.113f,rust,10);
-                    for(int k:{-1,1})m.tube(q+Y*.107f,q+V{.071f*k,.31f,-.141f},.009f,black,4);
-                }
-            }else{
+            if(n!=5){
                 m.box({.23f,1.147f,0},{.56f,.177f,.33f},iron);
                 m.plate({.23f,1.345f,0},{.61f,.347f,.081f},.046f,black);
                 m.box({.23f,1.358f,.051f},{.538f,.287f,.024f},smoked);
@@ -334,12 +325,11 @@ void linkHall(Mesh&m,float depth,int id,M strip){
     for(float s:{-1.f,1.f}){
         m.f=a.at({s*1.647f,1.82f,0}).rotateY(-s*pi*.5f);
         m.plate({},{3.03f,.854f,.073f},.083f,black);
-        m.text({0,-.129f,.046f},"LINK  "+two(id),.302f,ivory,.132f,true);
-        m.box({s*1.182f,.007f,.046f},{.134f,.63f,.023f},strip);
+        for(int j=-2;j<=2;j++)m.box({s*j*.538f,.007f,.046f},{.211f,.061f,.023f},(j+id)%3?iron:strip);
     }
     m.f=a;
     m.box({0,3.66f,3.49f},{3.76f,.91f,.28f},basalt);
-    sign(m,{0,3.712f,3.693f},"TRANSFER  "+two(id),.231f,strip);
+
     m.f={};
 }
 void shutter(Mesh&m,float d,float open,M ink){

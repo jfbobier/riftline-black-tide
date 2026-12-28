@@ -739,7 +739,11 @@ StreetLit StreetVS(Prop v){
     float3 p=mul(R,v.p)+float3(axes[0].w,axes[1].w,axes[2].w);
     In a=(In)0;a.p=p;
     StreetLit o;o.local=v.p;o.clip=VS(a).clip;o.p=p;o.uv=v.uv;
-    o.n=mul(R,v.n);o.tangent=float4(mul(R,v.tangent.xyz),v.tangent.w);
+    // The cargo scans can fit nonuniform cover volumes. Columns of R are
+    // scaled orthogonal axes, so dividing by squared length gives inverse transpose.
+    float3x3 rows=transpose(R);
+    float3 normScale=float3(dot(rows[0],rows[0]),dot(rows[1],rows[1]),dot(rows[2],rows[2]));
+    o.n=mul(R,v.n/normScale);o.tangent=float4(mul(R,v.tangent.xyz),v.tangent.w);
     return o;
 }
 float4 StreetPS(StreetLit o):SV_Target{
@@ -747,8 +751,10 @@ float4 StreetPS(StreetLit o):SV_Target{
     if(passID==1)clip(p.y-.022);
     float3 v=normalize(eye-p);
     float dist=length(eye-p);
-    float3 al=coat.Sample(repeatLinear,o.uv).rgb;
+    float4 texelColor=coat.Sample(repeatLinear,o.uv);
+    float3 al=texelColor.rgb;
     float4 sr=finishMap.Sample(repeatLinear,o.uv);
+    if(farField==2){clip(texelColor.a-.47);sr=float4(.5,.5,.6,.15);}
     float3 n=normalize(o.n);
     float3 t=normalize(o.tangent.xyz-n*dot(n,o.tangent.xyz));
     float3 b=cross(n,t)*o.tangent.w;
@@ -756,8 +762,10 @@ float4 StreetPS(StreetLit o):SV_Target{
     float2 uv=float2(o.local.x+.78*o.local.z,o.local.y);
     float3 dirt=textureMap.Sample(repeatLinear,uv*float2(.52,.090)).rgb;
     float3 micro=textureMap.Sample(repeatLinear,uv*3.15).rgb;
-    delta+=(micro.gb-.5)*.106;
-    n=normalize(n+t*delta.x+b*delta.y);
+    bool scanned=kind>=22;
+    delta+=(micro.gb-.5)*(scanned?.029:.106);
+    float nz=scanned?sqrt(saturate(1-dot(delta,delta))):1;
+    n=normalize(n*max(.16,nz)+t*delta.x+b*delta.y);
     float var=saturate(dot(ddx(n),ddx(n))+dot(ddy(n),ddy(n)));
     float metal=sr.a;
     float rough=clamp(sr.b+.23*(dirt.r-.5)+var*.37-(act==1?.138:.043),.226,.87);
@@ -827,19 +835,31 @@ float4 StreetPS(StreetLit o):SV_Target{
     }else if(kind==14){
         emit+=al*al*2.84*step(.87,height)*step(height,1.79)*step(.383,o.local.z);
         pigment*=.72;
+    }else if(scanned){
+        // Scans contain real colour variation. Preserve it under the local
+        // lights without the display emission or heavy grime of the prop set.
+        rough=clamp(sr.b+var*.28,.19,.94);
+        if(kind==34) pigment=lerp(pigment,luma*luma,.42)*.57;
+        if(kind==39) pigment*=1.54;
+        if(kind<=27){
+            pigment*=kind==27?.95:1.19;
+            metal=min(metal,.12);
+        }
     }else if(kind>=17){
-        emit+=cold*float3(.014,.77,1.97);
+        emit+=cold*float3(.014,.77,1.97)*(kind==18?.092:1);
         pigment=lerp(pigment,luma*luma,.38)*.621;
         metal=max(.34,metal);
     }
-    if(act==1){
+    if(act==1 && (!scanned || kind==24 || kind>=28)){
         float trickle=textureMap.Sample(repeatLinear,uv*float2(5.89,.24)-float2(0,.022*time)).r;
         float wetness=smoothstep(.38,.78,.71*trickle+.29*dirt.r);
         rough=max(.177,rough-wetness*.132);
         pigment*=1-.26*wetness;
     }
-    pigment*=clamp(.32+dirt.r*.977+micro.r*.361,.36,1.39);
-    pigment*=1-.36*smoothstep(.51,.69,dirt.r)*saturate(1-height);
+    if(!scanned){
+        pigment*=clamp(.32+dirt.r*.977+micro.r*.361,.36,1.39);
+        pigment*=1-.36*smoothstep(.51,.69,dirt.r)*saturate(1-height);
+    }
     float3 f0=lerp(.039.xxx,pigment,metal);
     float3 diffuse=pigment*(1-metal*.66);
     float3 refl=reflect(-v,n);
@@ -869,10 +889,16 @@ float4 StreetPS(StreetLit o):SV_Target{
             float3 hue=lerp(street,gold,kind<6?.42:.09);
             lit+=hue*(diffuse*(.098+saturate(dot(l,n)))+.27*ggx(n,v,l,rough,f0))*7.83/(1.45+dot(delta,delta));
             env+=street*pow(saturate(dot(l,refl)),6)*2.09;
+            if(scanned && kind<=27 && p.z>-13.7){
+                float3 q=float3(sign(p.x)*4.18,2.48,round((p.z-2.66)/4.83)*4.83+2.66)-p;
+                float3 fill=normalize(q);
+                float3 tint=float3(1,.59,.31);
+                lit+=tint*(diffuse*(.28+saturate(dot(n,fill)))+.21*ggx(n,v,fill,rough,f0))*5.9/(1.42+dot(q,q));
+            }
         }else if(act==2){
             lit+=diffuse*(p.x>0?float3(1,.071,.015):float3(.062,.57,1))*.49;
         }
-        lit*=.31+.69*saturate(height*2.51);
+        lit*=scanned?.66+.34*saturate(height*14):.31+.69*saturate(height*2.51);
     }
     lit+=fresnel(f0,nv)*env*(1-.59*rough);
     float3 air=act==0?haze(-v)*.84:act==1?lerp(float3(.018,.057,.136),float3(.148,.017,.083),smoothstep(-9,12,p.x)):float3(.037,.048,.103);

@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Rebuild the world-space prop library offline with Python, NumPy and Pillow."""
 import struct
+import sys
 import numpy as np
 import Bake as b
 
@@ -30,6 +31,19 @@ catalog = [
     ["sci-fi-airlock-door", 4.32, 4.32, 2.03, 1024],
 ]
 
+def skyline():
+    from impostor import bake
+    b.out=b.out.parent/'city'
+    for k in range(7,11):
+        name,w,h,depth,_=catalog[k]
+        g=b.asset(name)
+        _,d,m,p,_,idx=next(item for item in b.unpack(g) if item[2]==0)
+        dims=np.array([w,h,depth])
+        p=(p-p.min(axis=0))*(dims/np.ptp(p,axis=0))-dims*[.5,0,.5]
+        color=g.g['materials'][m]['pbrMetallicRoughness']['baseColorTexture']
+        bake(b.out/(str(k)+'-sky.png'),p,idx,d['TEXCOORD_0'],g.image(color['index']),dims)
+        print(name, len(idx), 'triangles to 8 views')
+
 def build():
     b.out=b.out.parent/'city'
     with (b.out/'streets.bin').open('wb') as f:
@@ -52,4 +66,7 @@ def build():
             print(name,len(idx),'triangles')
 
 if __name__=='__main__':
-    build()
+    if '--skyline' in sys.argv:
+        skyline()
+    else:
+        build()

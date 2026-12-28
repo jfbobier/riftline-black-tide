@@ -122,7 +122,6 @@ void skywalk(Mesh&m,const Game&g){
             m.box({xx,h*1.53f,.04f},{.19f,h*.93f,.147f},blackened);
             m.box({xx,h*1.53f,.137f},{.065f,h*.78f,.063f},lamp);
         }
-        sign(m,{0,h*2-.415f,.154f},b>0?(neon?"NIGHT OFFICE":"OBSERVATION"):"ROOF ACCESS",.277f,lamp);
         m.box({0,h*2,.11f},{5.69f,.135f,.152f},metal);
         m.f={};
         // Tall rooftop masts and collector dishes are on the outside wall.
@@ -187,14 +186,13 @@ void skywalk(Mesh&m,const Game&g){
     m.f={};
     // The battered checkpoint at the far end directs traffic to the open
     // entrance. The opening is visible both from below and above the bridge.
-    sign(m,t.at(0,11.96f,2.68f),"USE  BLOCK  A",.294f,hot);
     for(int j=0;j<19;j++){
         float x=(j-9)*.32f;
         m.beam(t.at(x,12.03f,.37f),t.at(x+.241f,12.03f,.85f),.151f,.098f,j%2?yellow:iron);
     }
     for(int k:{-1,1})m.beam(t.at(side*1.12f,12.03f,1.6f+k*.37f),t.at(side*1.63f,12.03f,1.6f),.101f,.106f,cool);
     m.f=Frame{t.at(c-.133f,t.entrance,0)}.rotateY(-side*pi*.5f);
-    sign(m,{0,3.07f,.085f},"A   LOBBY",.217f,cool);
+    sign(m,{0,3.07f,.085f},"A",.29f,cool);
     for(float x:{-1.19f,1.19f}){
         m.box({x,1.319f,0},{.098f,2.676f,.157f},blackened);
         m.box({x,1.317f,.091f},{.051f,2.51f,.046f},cool);
@@ -202,7 +200,6 @@ void skywalk(Mesh&m,const Game&g){
     m.f=Frame{t.endDoor};
     sign(m,{0,3.04f,.23f},"EXIT",.289f,cool);
     m.f=Frame{t.at(-6.11f,4.15f,h)};
-    sign(m,{0,2.19f,.101f},"B   /   ROOF",.283f,cool);
     for(auto &s:t.stairs){
         float len=route::range(s.end,s.start);
         V up=norm(route::flat(s.end-s.start));

@@ -1,4 +1,4 @@
-# Riftline Black Tide · Adaptive score
+# Riftline Black Tide · Street Level
 
 [Earlier Windows build (v0.2.0)](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip) · **[Watch on YouTube](https://youtu.be/u6DBoWiZygs)** · [Download gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -13,6 +13,18 @@ Shoot into the wall behind a patrol, step sideways and recall the rounds through
 The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
+
+## Street Level
+
+![Kite Market in the Windows renderer](docs/kite-market.jpg)
+
+Twenty [credited 3D scans](CREDITS.md#3d-scans) bring different details to each district. For a short tour, run a practice stop with `Riftline.exe --desktop --stop=26` or substitute `--vr --native` for desktop.
+
+* **Spillway 07, stop 1.** Look past the stacked freight to the rusted pump, open switchgear, and the blue shutoff above the service pipes.
+* **Kite Market, stops 26–28.** A produce cart, seafood and noodle light symbols, plated salmon, a carved restaurant entrance and a scanned stall run along the wet shopping street. Follow the glowing chevrons into the accessible buildings. The approach displays are scenery.
+* **Peregrine, stop 51.** Look inside the service cradles in the broken hull. A cutaway aircraft engine, pressure valves and a marine boiler sit between the ribs.
+
+The street signs use fewer words. Objective prompts, deliberate wayfinding, captions, interactable labels and the pause map remain available. The earlier v0.2.0 release, trailer and contract thumbnails predate this scenery pass.
 
 ## Adaptive music
 
@@ -61,7 +73,7 @@ Extract the entire folder. Run **Training - Laptop.cmd** with mouse and keyboard
 
 For a quick run, extract the entire folder. Open **Cross Kite Market - OpenXR.cmd** for native resolution or **Cross Kite Market - Desktop.cmd** for mouse and keyboard. Both start practice at stop 28, Recorder Den. Pull the trigger or click to start. Your campaign save stays untouched.
 
-1. **Read the skyline.** Look for a roof shooter on the left and the Night Office window on the right. Both can shoot into the approach. The sills protect a crouching gunner. Catch them when they stand to fire.
+1. **Read the skyline.** Look for a roof shooter on the left and the upper office window on the right. Both can shoot into the approach. The sills protect a crouching gunner. Catch them when they stand to fire.
 2. **Walk under KITE 28.** The barricade ahead directs you right into Block A. Turn back inside the lobby and take the illuminated stairs.
 3. **Cross the bridge.** At the top, turn toward the other building. Look down past the parapet at the street you just walked along. A separate flight inside A goes up to an optional observation roof. Retrace your steps to return to the bridge.
 4. **Take the roof of Block B.** Go up the stairs on the outside wall and follow the roof toward the rear. Take two flights down, cross the ground floor and leave through the back to recover the recording.
@@ -200,7 +212,7 @@ These five optional warrants are separate from the contract on Voss. Each lieute
 ### Places to try
 
 * **Spillway 07, stop 1** has two ways up to the pump controls. The outside flight gives a view back along the crossing.
-* **Lantern Loft, stop 27** is inside Kite Market. Go through the pink Nori doors for the interior stair or explore the lateral flight. Cut the alarm near the bridge to delay the call for help.
+* **Lantern Loft, stop 27** is inside Kite Market. Go through the pink-lit doors for the interior stair or explore the lateral flight. Cut the alarm near the bridge to delay the call for help.
 * **Recorder Den, stop 28** takes you under and across KITE 28, then over the adjacent building. Both roofs overlook the approach.
 * **Sky Lane, stop 31** crosses a taxi lane on a pair of high walkways. Use the parapet for cover.
 * **Command Bridge, stop 75** leads up through the hull and around an open shaft to the confrontation with Voss.
@@ -319,6 +331,16 @@ The compiled pack and the original GLB files are included. No model conversion i
 
 Run `python games/black-tide/tools/BuildCity.py` to rebuild the separate scenery library. It reads the GLBs in `games/black-tide/assets/city/source` and generates `streets.bin` and 22 texture pairs in `games/black-tide/assets/city`. Its catalog lists model dimensions in metres. Keep the order synchronized with the `Kind` enum in `games/black-tide/src/streets.hpp`. The `--geometry-only` option works for this converter too.
 
-The environments use [22 CC0 models with source files](CREDITS.md#city-edition-environments). The original game and engine code remain MIT-licensed. The HD art includes CC BY 4.0 material. Keep the creator credits, source links and license notices when sharing builds or derivatives.
+The [engine scenery guide](engine/SCANS.md) covers source preparation, equipment and material maps, distance tiers and skyline silhouettes. The game supplies the [20-entry manifest](games/black-tide/assets/scans/manifest.json). Run the following commands from the checkout in WSL using the Python environment described in that guide.
+
+```sh
+python games/black-tide/tools/BakeScans.py /tmp/rift-models --check
+python games/black-tide/tools/BakeScans.py /tmp/rift-models --download --only Bazaar Produce
+python games/black-tide/tools/BuildCity.py --skyline
+```
+
+Omit `--only Bazaar Produce` to rebuild every scan. The first command only checks the baked files. Optional source downloads require curl and network access. No download is needed to compile or play. Edit placement in [streets.hpp](games/black-tide/src/streets.hpp) and matching housings in [places.hpp](games/black-tide/src/places.hpp). The converter does not change routes or create collision volumes.
+
+The environments also use [22 CC0 models with source files](CREDITS.md#city-edition-environments). The original game and engine code remain MIT-licensed. The HD art includes CC BY 4.0 material. Keep the creator credits, source links and license notices when sharing builds or derivatives.
 
 See the [MIT game license](LICENSE), [art and animation credits](CREDITS.md), [software notices and OpenXR source](THIRD-PARTY.md), and [tests and remaining limits](TESTING.md).

@@ -4,6 +4,37 @@
 
 The campaign, characters, dialogue, original procedural geometry, vector lettering, synthesis, music patterns, shaders, game and engine code are original work released under the [MIT license](LICENSE). The surface scans and Kenney recordings below are available under the [Creative Commons CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). Thank you to the artists who made them available.
 
+## 3D scans
+
+The scans below are adaptations of models shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The author of *Supermarket Fruit* also lists [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) in the description. The original Sketchfab pages and authors are linked individually. The game uses the embedded GLB versions distributed by [Allen Institute for AI via Objaverse](https://huggingface.co/datasets/allenai/objaverse). The [source catalog](games/black-tide/assets/scans/manifest.json) includes the download links, file hashes, licensing and conversion settings.
+
+For Black Tide we cropped bases and backgrounds where needed, resized the meshes, removed fragments, reduced the geometry, rebuilt the UVs, projected color and normal detail and adjusted brightness, roughness and metal response. The game places, lights and sometimes stretches these models to fit physical cover. No creator endorsement is implied. Keep the credits and license links with the game.
+
+| Game ID | Original scan | Credit | Terms |
+|---|---|---|---|
+| Bazaar | [London Zoo Indian Stall](https://sketchfab.com/3d-models/london-zoo-indian-stall-118fbe3dfaeb45e78250e66fdbcb6406) | [artfletch](https://sketchfab.com/artfletch) | CC BY 4.0 |
+| Produce | [Supermarket Fruit](https://sketchfab.com/3d-models/supermarket-fruit-aeeddc5692234bb793460be149e611db) | [SyntaX](https://sketchfab.com/syntaxcg) | CC BY 4.0 |
+| Portico | [Restaurant Facade 01](https://sketchfab.com/3d-models/restaurant-facade-01-4720a3d5c9344090936183cb3a273e76) | [joeshu](https://sketchfab.com/joeshu) | CC BY 4.0 |
+| Shutters | [A Shop in Friedrichshain, Berlin](https://sketchfab.com/3d-models/a-shop-in-friedrichshain-berlin-db31aa66748d4146b52def68294b86ee) | [Azad Balabanian](https://sketchfab.com/azadbal) | CC BY 4.0 |
+| Melons | [Watermelons](https://sketchfab.com/3d-models/watermelons-5adb698e7afa4054bce8faa29418bfa2) | [Keith Ito](https://sketchfab.com/keithito) | CC BY 4.0 |
+| Teishoku | [Japanese set meal:日本の定食](https://sketchfab.com/3d-models/japanese-set-meal-d94ba23210b94af2b72124fc6fd62f41) | [kazugoru](https://sketchfab.com/kazugoru) | CC BY 4.0 |
+| Refuse | [Trash bags scan](https://sketchfab.com/3d-models/trash-bags-scan-47f19fd492fc4707bf3222c697dcbaca) | [daftvid](https://sketchfab.com/daftvid) | CC BY 4.0 |
+| Cabinet | [Electric box scan No. 1](https://sketchfab.com/3d-models/electric-box-scan-no-1-d3782e5dca504e5f8cd9d601e84f6c71) | [3Dystopia](https://sketchfab.com/Dystopia) | CC BY 4.0 |
+| Switchgear | [Electric box scan No. 11](https://sketchfab.com/3d-models/electric-box-scan-no-11-253d13523bfc44f8b74563295f22ac78) | [3Dystopia](https://sketchfab.com/Dystopia) | CC BY 4.0 |
+| Bypass | [Industrial Valve](https://sketchfab.com/3d-models/industrial-valve-df2d9aaa9d504d00af2ab383b7190f16) | [craggle](https://sketchfab.com/craggle) | CC BY 4.0 |
+| Stopcock | [Pipe Wheel 3D scan](https://sketchfab.com/3d-models/pipe-wheel-3d-scan-5b8d5bb5ecdd4d8a80f71eabd4d08249) | [grafi](https://sketchfab.com/zdenkoroman) | CC BY 4.0 |
+| Compressor | [Gast vacuum pump 3d scan](https://sketchfab.com/3d-models/gast-vacuum-pump-3d-scan-e0226b665cde4b68a3687f5daed2dafd) | [Seth Hamer](https://sketchfab.com/SethHamer) | CC BY 4.0 |
+| Powerplant | [Diesel engine Junkers Jumo-205](https://sketchfab.com/3d-models/diesel-engine-junkers-jumo-205-adafd57701964db3b347b5bfeaa8d168) | [3dhdscan](https://sketchfab.com/3dhdscan) | CC BY 4.0 |
+| Extinguisher | [Fire Extinguisher Old Rusty 3D Scan](https://sketchfab.com/3d-models/fire-extinguisher-old-rusty-3d-scan-70a4fdec06c64372ba3a96ae49257ce1) | [grafi](https://sketchfab.com/zdenkoroman) | CC BY 4.0 |
+| Blocks | [Construction Pallet - Photoscan (Optimized)](https://sketchfab.com/3d-models/construction-pallet-photoscan-optimized-ee1dc525a33d499bbad75c4e110050cd) | [GameDev Nick  / Coozy](https://sketchfab.com/GameDevNick) | CC BY 4.0 |
+| Downpipe | [Pipe scan No. 6](https://sketchfab.com/3d-models/pipe-scan-no-6-03521f8244b649239a9be612966085a5) | [3Dystopia](https://sketchfab.com/Dystopia) | CC BY 4.0 |
+| Scree | [RUBBLE PILE - SCAN](https://sketchfab.com/3d-models/rubble-pile-scan-be4004fb62df4f6ab4869e1f7c339867) | [Colin.Greenall](https://sketchfab.com/Colin.Greenall) | CC BY 4.0 |
+| Stacker | [Stacker Crate \| Photogrammetry](https://sketchfab.com/3d-models/stacker-crate-photogrammetry-2b051c607f964e0ebb9c872177e4da4d) | [JCodes](https://sketchfab.com/JCodes) | CC BY 4.0 |
+| Dispatch | [Pallet+Boxes+Forklift  .::RAWscan::.](https://sketchfab.com/3d-models/palletboxesforklift-rawscan-c2cf485ab7ca42c78807e72d8952cc5a) | [Andrea Spognetta (Spogna)](https://sketchfab.com/spogna) | CC BY 4.0 |
+| Boiler | [Boiler from the puffer “VIC 32”](https://sketchfab.com/3d-models/boiler-from-the-puffer-vic-32-884ed11e38054aa48a3db1d9025c881d) | [Scottish Maritime Museum](https://sketchfab.com/ScottishMaritimeMuseum) | CC0 1.0 |
+
+The skyline atlases are eight projected views per building, derived from Mint models 7–10 in the table below.
+
 ## City edition environments
 
 Mint published each of these 22 models under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Each title links to the individual source page. The local GLB links point to the unmodified downloads with embedded textures. The material index is the filename prefix in [games/black-tide/assets/city](games/black-tide/assets/city). The resolution column gives the edge length in pixels of the converted square maps.
