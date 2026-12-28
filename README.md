@@ -1,12 +1,12 @@
 # Riftline Black Tide · Kinetics
 
-**[Download for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip)** · [Watch 42 seconds of gameplay](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
+**[Download for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Riftline-Kinetics-Windows-x64.zip)** · **[Watch on YouTube](https://youtu.be/u6DBoWiZygs)** · [Download gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.2.0) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
 [Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
 
 **A solo bounty hunt for Windows x64, OpenXR and desktop.** You are Finch. Iron Civic is offering 80,000 credits for Elias Voss, the man who flooded Pier Nine. Find the pilot who carried him out. Watch what happens to the empty buildings.
 
-![Gameplay in the upper city, Kite Market and the wreck](docs/campaign.jpg)
+[![Watch Black Tide gameplay on YouTube · Upper city, Kite Market and the wreck](docs/campaign.jpg)](https://youtu.be/u6DBoWiZygs)
 
 Shoot into the wall behind a patrol, step sideways and recall the rounds through their backs. Catch a bolt with your other hand and send it back through a window. Bring a lieutenant in alive for triple the pay.
 
