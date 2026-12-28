@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
-#include "core.hpp"
+#include "focus.hpp"
 #include <objidl.h>
 #include <gdiplus.h>
 #pragma comment(lib,"gdiplus.lib")
@@ -19,13 +19,14 @@ struct Materials {
         BitmapLibrary images;
         const char *scans[]={"metal_plate_02","concrete_wall_008","brushed_concrete"};
         const char *suffix[]={"_diff_2k.jpg","_nor_dx_2k.jpg","_arm_1k.jpg"};
+        vector<uint8_t> normals[3];
         for(int k=0;k<3;k++){
             UINT n=k==2?1024:2048;
             D3D11_TEXTURE2D_DESC desc{};
             desc.Width=desc.Height=n;desc.ArraySize=3;desc.SampleDesc.Count=1;
             desc.MipLevels=k==2?11:12;desc.Format=DXGI_FORMAT_B8G8R8A8_UNORM;
             desc.BindFlags=D3D11_BIND_RENDER_TARGET|D3D11_BIND_SHADER_RESOURCE;
-            desc.MiscFlags=D3D11_RESOURCE_MISC_GENERATE_MIPS;
+            if(k!=2)desc.MiscFlags=D3D11_RESOURCE_MISC_GENERATE_MIPS;
             ComPtr<ID3D11Texture2D> texture;
             HR(d->CreateTexture2D(&desc,nullptr,&texture));
             for(UINT i=0;i<3;i++){
@@ -36,10 +37,22 @@ struct Materials {
                 Gdiplus::Rect rectangle(0,0,n,n);
                 if(bitmap.LockBits(&rectangle,Gdiplus::ImageLockModeRead,PixelFormat32bppARGB,&pixels)!=Gdiplus::Ok)
                     throw std::runtime_error("Could not decode "+file.filename().string());
-                c->UpdateSubresource(texture.Get(),D3D11CalcSubresource(0,i,desc.MipLevels),nullptr,pixels.Scan0,pixels.Stride,0);
+                auto bytes=static_cast<const uint8_t*>(pixels.Scan0);
+                if(k==1){
+                    normals[i].resize(n*n*4);
+                    for(UINT row=0;row<n;row++)memcpy(normals[i].data()+row*n*4,bytes+int(row)*pixels.Stride,n*4);
+                }
+                if(k==2){
+                    rift::materialMips(n,bytes,pixels.Stride,normals[i].data(),n*8,
+                        [&](UINT level,UINT side,const uint8_t* data){
+                            c->UpdateSubresource(texture.Get(),D3D11CalcSubresource(level,i,desc.MipLevels),
+                                                 nullptr,data,side*4,0);
+                        });
+                }else c->UpdateSubresource(texture.Get(),D3D11CalcSubresource(0,i,desc.MipLevels),nullptr,pixels.Scan0,pixels.Stride,0);
                 bitmap.UnlockBits(&pixels);
             }
-            HR(d->CreateShaderResourceView(texture.Get(),nullptr,&maps[k]));c->GenerateMips(maps[k].Get());
+            HR(d->CreateShaderResourceView(texture.Get(),nullptr,&maps[k]));
+            if(k!=2)c->GenerateMips(maps[k].Get());
         }
     }
 };

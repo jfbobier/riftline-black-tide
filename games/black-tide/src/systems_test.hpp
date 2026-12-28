@@ -9,6 +9,17 @@ inline void systemsTest(){
         trace<<"PASS "<<name<<std::endl;
     };
     Game game;game.restore({27});game.spawn();
+    {
+        route::Plan target{};
+        target.walls.push_back({{0,0,-3},2,2,1,route::Freight});
+        V start{0,1,0};
+        float distance=target.ray(start,-Z);
+        must(fabsf(distance-2.5f)<.001f&&target.impactNormal(start,-Z,distance).z>.99f,
+             "Determine shot-facing side of a freight container");
+        game.impacts.add({0,1,-2.5f},Z,.1f,X);
+        game.restore({27});game.spawn();
+        must(game.impacts.marks.empty(),"Checkpoint restore clears previous decals");
+    }
     auto& plan=game.plan;
     auto& s=plan.sky;
     auto path=game.routes->path(s.low,s.high);

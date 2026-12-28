@@ -6,6 +6,8 @@
 #include "models.hpp"
 #include "materials.hpp"
 #include "lightfield.hpp"
+#include "focus_gpu.hpp"
+#include "visibility.hpp"
 #include <future>
 
 struct Globals {
@@ -18,14 +20,13 @@ struct Globals {
     V lightX; float dx;
     V lightY; float dy;
     V muzzle; float gamma;
-    struct {V p;float w;} lamps[5];
     float act,zone,stop,weapon;
     struct {float x,z,floor,radius;} contact[5];
     float detailed,texel,lightZ,transfer;
     V blast;float blastFade;
     float focus,night,zoom,unused;
 };
-static_assert(sizeof(Globals)==368);
+static_assert(sizeof(Globals)==288);
 struct Image {
     ComPtr<ID3D11Texture2D> tex;
     ComPtr<ID3D11ShaderResourceView> srv;
@@ -51,6 +52,11 @@ struct Renderer:rift::Graphics {
     rigs::Set figures;
     streets::City city;
     LightField field;
+    rift::ClusterPass clustered;
+    rift::ProbeBank reflections;
+    rift::HiddenPass hidden;
+    vector<rift::LocalLight> emitters,nextEmitters;
+    bool captureAll=false;
     Image shopDepth[2];
     UINT sunSize=3072;
     int lastScene=-1;
@@ -111,7 +117,7 @@ struct Renderer:rift::Graphics {
     }
     ComPtr<ID3DBlob> compile(const char*entry,const char*profile){
         ComPtr<ID3DBlob> bytecode,errors;
-        HRESULT result=D3DCompileFromFile((root/"src"/"scene.hlsl").c_str(),nullptr,nullptr,
+        HRESULT result=D3DCompileFromFile((root/"src"/"scene.hlsl").c_str(),nullptr,D3D_COMPILE_STANDARD_FILE_INCLUDE,
             entry,profile,D3DCOMPILE_OPTIMIZATION_LEVEL3|D3DCOMPILE_ENABLE_STRICTNESS,0,&bytecode,&errors);
         if(errors)trace<<static_cast<char*>(errors->GetBufferPointer())<<std::endl;
         check(result,entry);return bytecode;
@@ -195,6 +201,9 @@ struct Renderer:rift::Graphics {
         ds.DepthWriteMask=D3D11_DEPTH_WRITE_MASK_ALL;ds.DepthFunc=D3D11_COMPARISON_LESS_EQUAL;
         HR(device->CreateDepthStencilState(&ds,&readWrite));
         ds.DepthEnable=FALSE;HR(device->CreateDepthStencilState(&ds,&disabled));
+        clustered.init(device.Get());
+        reflections.init(device.Get(),low?64:128);
+        hidden.init(device.Get(),compile("HiddenVS","vs_5_0").Get());
         generateNoise();sunSize=low?1536:3072;
         shadow=image(sunSize,sunSize,zFormat);
         if(!low)for(auto &map:shopDepth)map=image(1024,1024,zFormat);
@@ -233,6 +242,7 @@ struct Renderer:rift::Graphics {
             if(requested==game.index||requested==game.index+1){
                 upload(nextStation,next.geometry);
                 nextField.upload(ctx.Get(),next.light);
+                nextEmitters=std::move(next.light.lamps);
                 resident=requested;
                 trace<<"Prefetched stop "<<resident+1<<std::endl;
             }
@@ -240,12 +250,27 @@ struct Renderer:rift::Graphics {
         if(game.index!=lastScene){
             tex(11,nullptr);tex(14,nullptr);
             if(game.index==resident){
-                std::swap(station,nextStation);std::swap(field,nextField);resident=-1;
+                std::swap(station,nextStation);std::swap(field,nextField);
+                emitters.swap(nextEmitters);resident=-1;
                 trace<<"Walk-through handoff"<<std::endl;
             }else{
                 Mesh map;places::build(map,game);upload(station,map);
-                field.upload(ctx.Get(),LightField::bake(map,city));
+                auto volume=LightField::bake(map,city);
+                field.upload(ctx.Get(),volume);emitters=std::move(volume.lamps);
             }
+            reflections.reset();
+            // Place a row along the route. Move blocked points sideways to
+            // the nearest clear lane, including the elevated floor beneath it.
+            float spacing=clamp((game.plan.gate+1.f)/5,8.f,13.f);
+            for(UINT i=0;i<reflections.count;i++){
+                V p{0,1.68f,-3.f-i*spacing};
+                for(float x:{0.f,-1.28f,1.28f,-2.56f,2.56f,-3.84f,3.84f,-5.12f,5.12f}){
+                    V q=game.plan.stand({x,0,p.z})+Y*1.68f;
+                    if(game.plan.free(q,.32f)&&game.plan.lens(q)){p=q;break;}
+                }
+                reflections.boxes[i]={p,0,{7.9f,6.4f,spacing*1.22f},0};
+            }
+            trace<<"Section lighting: "<<emitters.size()<<" emitters, "<<reflections.count<<" probes"<<std::endl;
             lastScene=game.index;trace<<"Stop "<<lastScene+1<<" static triangles "<<station.count/3<<std::endl;
         }
         if(game.slot()==4||!game.fighting()||game.body().z> -10||pending.valid()||resident==game.index+1)return;
@@ -284,6 +309,17 @@ struct Renderer:rift::Graphics {
         g.lightX=norm(cross(Y,g.sun));g.lightY=cross(g.sun,g.lightX);
         g.hit=game.damage*2.38f;g.block=game.block*4;
         g.flash=game.flash*16;g.muzzle=game.player.gun.pt({0,.027f,-game.barrel()});
+        auto& grid=clustered.grid;
+        grid.clear();
+        for(const auto& lamp:emitters)grid.add(lamp);
+        for(auto& bolt:game.bolts)grid.add({bolt.pos,3.1f,{2.3f,.15f,.029f},2});
+        for(auto& mark:game.impacts.marks)if(mark.age<.22f)
+            grid.add({mark.centre+mark.normal*.08f,1.52f,mark.color*(1-mark.age/.22f),2});
+        for(auto& d:game.drones)if(d.enemy()&&d.awake&&d.line){
+            float power=d.recoil>0?3.2f*d.recoil/.21f:d.next<.68f?1.5f:.43f;
+            grid.add({d.pos+Y*.18f+norm(game.player.head.p-d.pos)*.46f,3.5f,V{1,.063f,.014f}*power,2});
+        }
+        clustered.bind(ctx.Get(),game.impacts);
         size_t visible=0;
         for(auto &d:game.drones){
             if(!d.enemy()||route::range(d.pos,game.player.head.p)>17)continue;
@@ -291,7 +327,6 @@ struct Renderer:rift::Graphics {
             size_t i=visible++;
             if(d.kind==Merc||d.kind==Android)g.contact[i]={d.pos.x,d.pos.z,game.plan.ground(d.pos),4.5f};
             else if(d.enemy())g.contact[i]={d.pos.x,d.pos.z,0,.63f};
-            g.lamps[i]={d.pos+Z*.55f,!d.awake||!d.line?0.f:d.next<.68f?5.f:1.37f};
         }
         models::actors(dyn,game);figures.prepare(dyn,game);upload(actors,dyn);dyn.v.clear();
         if(game.player.tracked)models::weapons(dyn,game);
@@ -311,6 +346,18 @@ struct Renderer:rift::Graphics {
             }
         }
         tex(0,noise.srv.Get());tex(1,shadow.srv.Get());
+        // Static-only pass. Keep the six faces at a common time and use the
+        // same source geometry for the whole cube. Never bake the player.
+        Globals saved=g;
+        reflections.bake(ctx.Get(),captureAll?36:1,[&](Frame view,auto* color,auto* z,UINT size){
+            g.eye=view.p;g.right=view.x;g.up=view.y;g.back=view.z;
+            g.l=g.b=-1;g.r=g.t=1;g.dx=g.dy=1.f/size;
+            g.flash=g.blastFade=g.time=g.night=g.detailed=0;
+            for(auto& c:g.contact)c={};
+            bind(color,z,size,size);constants(3);
+            draw(station,surface.Get());city.draw(ctx.Get(),g);screen(sky.Get());
+        });
+        g=saved;
     }
     void render(const Camera &camera,ID3D11RenderTargetView *out,UINT w,UINT h,bool gamma=true){
         resources(w,h);g.dx=1.f/w;g.dy=1.f/h;g.gamma=gamma?1.f:0.f;
@@ -321,7 +368,11 @@ struct Renderer:rift::Graphics {
             g.eye.y*=reflectSign; g.right.y*=reflectSign; g.up.y*=reflectSign; g.back.y*=reflectSign;
             constants(pass);
             // Prime depth so occluded buildings and deck plates skip surface shading.
-            if(pass==0){draw(station,nullptr);draw(actors,nullptr);}
+            if(pass==0){
+                ctx->OMSetDepthStencilState(readWrite.Get(),0);
+                hidden.draw(ctx.Get());
+                draw(station,nullptr);draw(actors,nullptr);
+            }
             draw(station,surface.Get());draw(actors,surface.Get());figures.draw(ctx.Get());city.draw(ctx.Get(),g);screen(sky.Get());
         };
         tex(2,nullptr);
@@ -331,6 +382,10 @@ struct Renderer:rift::Graphics {
             const float base[4]={.19f,.24f,.26f,1};ctx->ClearRenderTargetView(mirror.rtv.Get(),base);
         }
         bind(scene.rtv.Get(),depth.dsv.Get(),w,h);
+        if(hidden.active>=0){
+            const float black[4]={0,0,0,1};
+            ctx->ClearRenderTargetView(scene.rtv.Get(),black);
+        }
         tex(2,mirror.srv.Get());view(1,0);constants(4);figures.draw(ctx.Get(),true);draw(gun,surface.Get());
         bind(glow.rtv.Get(),nullptr,w/4,h/4);tex(3,scene.srv.Get());tex(5,depth.srv.Get());screen(down.Get());
         bind(blurTemp.rtv.Get(),nullptr,w/4,h/4);tex(4,glow.srv.Get());constants(6);screen(blur.Get());

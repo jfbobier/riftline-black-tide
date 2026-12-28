@@ -206,6 +206,47 @@ struct Set {
             job.pose.bones[j]=q;
         }
         if(!job.dead){
+            auto* bones=job.pose.bones;
+            if(!bot){
+                // Bind pivots from soldier_tac.glb in Bake.py's shifted model space.
+                constexpr V joints[2][3]={
+                    {{-.179889f,1.483644f,-.096164f},{-.268401f,1.199404f,.020392f},{-.166509f,1.352982f,.130808f}},
+                    {{.188455f,1.485230f,-.071955f},{.323378f,1.255127f,.093086f},{.153987f,1.348014f,.159476f}}
+                };
+                float attention=d.line?.86f:d.awake?.49f:.12f;
+                V watch=d.awake?g.player.head.p:d.pos+body.z*3+body.x*sinf(g.time*1.38f+d.seed);
+                bones[2]=rift::lookAt(bones[2],{-.00053f,1.525096f,-.04991f},watch,attention);
+                if(!d.disarmed){
+                    // Keep both authored wrist sockets relative to the moving weapon.
+                    Frame baseGun=bones[15];
+                    float kick=sat(d.recoil/.21f);kick*=kick;
+                    float yaw=.029f*sinf(d.stride*4.8f+d.seed)*(1-alert);
+                    float lift=.072f*kick+.012f*sinf(g.time*3.26f+d.seed)-.088f*(1-alert);
+                    V hinge=baseGun.pt({0,0,.18f});
+                    auto move=[&](Frame value){
+                        value=rift::turnAt(value,hinge,body.y,yaw);
+                        value=rift::turnAt(value,hinge,norm(baseGun.x),lift);
+                        value.p+=baseGun.z*(.045f*kick);
+                        return value;
+                    };
+                    bones[15]=move(baseGun);
+                    for(int side=0;side<2;side++){
+                        Frame* arm=bones+3+3*side;
+                        auto& bind=joints[side];
+                        arm[2]=move(arm[2]);
+                        V goal=arm[2].pt(bind[2]);
+                        rift::reach(arm,bind[0],bind[1],bind[2],goal,body.dir({side?.7f:-.75f,-1,-.16f}));
+                    }
+                }
+            }else if(d.awake){
+                bones[1]=rift::lookAt(bones[1],{0,1.57f,0},g.player.head.p,.59f,.52f,.31f);
+                for(int side=0;side<2;side++){
+                    Frame* arm=bones+2+2*side;
+                    V p=arm[0].pt({side?.317f:-.317f,1.567f,0});
+                    float angle=-.119f*sat(d.recoil/.21f);
+                    for(int k=0;k<2;k++)arm[k]=rift::turnAt(arm[k],p,body.x,angle);
+                }
+            }
             // Keep swing-phase lift, correcting the elevation of the support
             // surface under each foot individually instead of snapping both.
             for(int side=0;side<2;side++){
@@ -258,7 +299,6 @@ struct Set {
             m.box({.107f,1.437f,.14f},{.083f,.028f,.029f},rubber);
             m.box({.107f,1.437f,.157f},{.06f,.012f,.011f},red);
             if(dead||d.disarmed){m.f={};return;}
-            gun.p+=gun.z*(d.next>3.45f?.02f:0);
             pose(Automatic,gun);
             m.f=gun;
             m.plate({0,.028f,.124f},{.054f,.071f,.139f},.009f,graphite,.004f);

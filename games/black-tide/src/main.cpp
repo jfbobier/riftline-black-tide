@@ -5,6 +5,7 @@
 #include "music_test.hpp"
 #include "replay.hpp"
 #include "systems_test.hpp"
+#include "lighting_test.hpp"
 #include "inspect.hpp"
 #include "../tools/PursuitPilot.hpp"
 #include <shellapi.h>
@@ -75,6 +76,7 @@ static void openWindow(int w,int h){
 }
 static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<const Contract> project,bool scans){
     UINT w=fast?1280:1920,h=fast?720:1080;
+    r.captureAll=true;
     r.desktop(nullptr,w,h);float a=float(w)/h;
     Game g;
     auto frame=[&](float yawRad,float tilt,string name,bool showMap=false){
@@ -390,6 +392,7 @@ static int run(const vector<std::wstring>&args){
     }
     if(!vr)r.initDevice(nullptr,has(L"--warp"),dx12);
     r.setup(fast);
+    if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
     if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}
     int w=vr?700:fast?1152:1600;
     w=min(w,(GetSystemMetrics(SM_CXSCREEN)-60)&~15);

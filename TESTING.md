@@ -1,8 +1,16 @@
-# Black Tide · Street Level · Verification
+# Black Tide · Reflections · Verification
 
 ## What ran
 
 These are Windows x64 checks on the laptop's AMD Radeon 780M. Headset comfort, real controller ergonomics, remote streaming latency and actual NVIDIA frame times still need a human headset test. There is no measured 100 Hz claim.
+
+### Reflections and combat motion
+
+* The Windows build passed 116 self-test checks, including both full campaign replays, collision normal selection and clearing impacts on checkpoint restore. The replays reached stop 75 in 57.62 and 67.83 simulated minutes.
+* `Riftline.exe --capture --lighting` and `Riftline.exe --capture --lighting --low --dx12` each passed 14 checks. These include six completed cubemaps per scene, moving and static emitters, a rifle recoil pose with under 4 mm of wrist drift, visible changes to weapon reflections, projected decals, local lighting and a synthetic hidden-area triangle. Compare Market with NoProbes, NoClusters and Recoil. Compare Impact and Mask with Clean. The fixture hides the recall symbol to expose the mark.
+* `Riftline.exe --capture --scans --dx12` verified scan placement at all 75 stops and rendered 21 desktop images. Capture mode fills all 36 faces immediately. Live play spreads this work over 36 frames and fades each completed cube in. Distant meshes and box projection approximate the scene, so the environment reflected in a weapon can differ from the full-detail view. Reflections exclude moving actors.
+* The standalone OpenXR probe passed both graphics paths. The game harness submitted 32 stereo frames per stop at 800 × 880 per eye on stops 1, 28 and 51. Stop 28 exercised the controller actions and stop 51 used D3D11On12. The validation logs showed no warnings or errors. The simulator did not advertise XR_KHR_visibility_mask. A synthetic fixture exercised mask validation and GPU rendering separately. Runtime mask changes still need a supporting headset.
+* These runs checked correctness on the integrated Radeon 780M. The short stereo runs recorded median GPU times between 45 and 67 ms while other checks were running and probes were being captured. They do not measure steady-state play on an RTX 5090 or streaming to Vision Pro.
 
 ### Scenery and scan conversion
 

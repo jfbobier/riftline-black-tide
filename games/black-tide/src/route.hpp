@@ -99,6 +99,24 @@ struct Plan {
         if(dir.y<-.0001f)limit=min(limit,max(0.f,-p.y/dir.y));
         return limit;
     }
+    V impactNormal(V from,V dir,float distance)const{
+        V p=from+dir*distance,normal=Y;
+        float best=fabsf(p.y);
+        auto test=[&](const Block& b){
+            if(fabsf(b.hit(from,dir,distance+.1f)-distance)>.002f)return;
+            V v=p-b.p-Y*(.5f*b.h);
+            auto face=[&](float delta,float size,V axis){
+                V n=delta<0?-axis:axis;
+                float gap=fabsf(fabsf(delta)-size*.5f);
+                if(dot(n,dir)<0&&gap<best){normal=n;best=gap;}
+            };
+            face(v.x,b.w,X);face(v.y,b.h,Y);face(v.z,b.d,Z);
+        };
+        for(auto& b:walls)test(b);
+        for(auto& b:shell)test(b);
+        for(auto& b:sky.pieces)test(b);
+        return normal;
+    }
     bool sight(V p,V q)const{
         for(auto &b:walls)if(b.hit(p,q-p,1)<.999f)return false;
         for(auto &b:shell)if(b.hit(p,q-p,1)<.999f)return false;

@@ -264,6 +264,7 @@ struct City {
             auto o=objects[i];
             auto &part=parts[int(o.kind)];
             auto [lod,card]=detail[i];
+            if(view.pass==3){lod=part.counts[2]?2:0;card=-1;}
             if(depth?o.farField!=0:!visible(o,part,view))continue;
             if(card>=0)o.farField=2;
             UINT stride=48,off=0;

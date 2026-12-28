@@ -5,6 +5,7 @@
 #include "route.hpp"
 #include "floor.hpp"
 #include "jobs.hpp"
+#include "focus.hpp"
 
 enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Count };
 enum class Phase { Standby, Battle, Transit, Choice, Won, Lost };
@@ -28,6 +29,7 @@ struct Drone {
     float stun=0,jam=0,marked=0;
     bool disarmed=false;
     int warrant=-1;
+    float recoil=0;
     bool enemy()const{return kind<=Android || kind==Rig;}
 };
 struct Bolt {V pos,velocity;int dmg;};
@@ -141,6 +143,7 @@ struct Game:Record {
     Pilot player;
     vector<Drone> drones;
     vector<Bolt> bolts;
+    rift::Impacts impacts;
     vector<Spark> sparks;
     vector<Beam> beams;
     struct Event {Cue id;float pan,gain;V at{};bool positioned=false;};
@@ -165,7 +168,7 @@ struct Game:Record {
         health=maxArmor();drops.clear();defeated.clear();hull=9+kindness();energy=1;
         delivered=spawned=chain=0;guarding=false;
         stage=scan=feedback=delay=drained=drawTime=damage=hit=flash=cooldown=block=guardAge=0;
-        sinceShot=2;offset={};drones.clear();bolts.clear();sparks.clear();beams.clear();
+        sinceShot=2;offset={};impacts.clear();drones.clear();bolts.clear();sparks.clear();beams.clear();
         sequence.clear();notice.clear();requireRelease=false;
     }
     bool ended()const{return phase==Phase::Lost||phase==Phase::Won;}
@@ -438,7 +441,15 @@ struct Game:Record {
                 kit.rounds.push_back({aim.p-aim.z*(wall-.043f),24});
             }
         }
-        if(target<0){if(dist<89&&dist>.02f)explode(impact,4,1.7f);return;}
+        if(target<0){
+            if(dist<89&&dist>.02f){
+                V color=w==Prism?V{.1f,2.5f,4}:V{3.8f,.82f,.12f};
+                impacts.add(impact,plan.impactNormal(aim.p,-aim.z,dist),
+                            w==Prism?.126f:w==Warden?.098f:.072f,color);
+                explode(impact,4,1.7f);
+            }
+            return;
+        }
         auto &d=drones[target];
         if(d.kind==Panel){
             if(job()==story::Code){
@@ -631,6 +642,7 @@ struct Game:Record {
                 if(d.age>d.next+.68f)d.hp=0;
                 continue;
             }
+            d.recoil=max(0.f,d.recoil-dt);
             d.marked=max(0.f,d.marked-dt);d.jam=max(0.f,d.jam-dt);
             if(d.stun>0){
                 d.stun=max(0.f,d.stun-dt);d.line=false;d.velocity={};continue;
@@ -695,6 +707,7 @@ struct Game:Record {
                 V aim=player.head.p-Y*.16f;
                 int power=d.kind==Sniper?17:d.kind==Rig?13:close?13:d.kind==Merc?7:9;
                 if(d.warrant==1||d.warrant==4)power+=4;
+                d.recoil=.21f;
                 launch(d,from,aim,power,d.kind==Sniper||d.warrant==1?10.2f:5.28f+act()*.49f);
                 if(d.warrant==4)launch(d,from,aim+X*.52f,power,6.72f);
                 if(d.kind==Merc&&!d.disarmed&&d.alertAge>6.f&&d.next==0&&!kit.quiet){
@@ -710,6 +723,11 @@ struct Game:Record {
         for(auto &b:bolts){
             V to=b.pos+b.velocity*dt;
             if(!plan.sight(b.pos,to)){
+                V direction=norm(b.velocity);
+                float limit=length(to-b.pos)+.01f;
+                float distance=plan.ray(b.pos,direction,limit);
+                if(distance<limit)impacts.add(b.pos+direction*distance,
+                    plan.impactNormal(b.pos,direction,distance),.085f,{3,.23f,.06f});
                 explode(b.pos,4,1.24f);b.dmg=0;continue;
             }
             b.pos=to;V delta=b.pos-player.head.p;
@@ -772,6 +790,7 @@ struct Game:Record {
     }
     void step(float dt,const Pilot&input){
         float world=dt*pace();
+        impacts.advance(world);
         time+=world;sinceShot=min(2.f,sinceShot+world);
         tickKit(dt,world);
         if(physics)physics->step(world);

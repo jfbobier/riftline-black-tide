@@ -1,6 +1,6 @@
-# Riftline Black Tide · Street Level
+# Riftline Black Tide · Reflections
 
-**[Download Black Tide for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Street-Level-Windows-x64.zip)** · [v0.3.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.3.0) · [Screenshot gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Street-Level.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
+**[Download v0.4.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections-Windows-x64.zip)** · [v0.4.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.4.0) · [Interactive comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -15,6 +15,20 @@ Shoot into the wall behind a patrol, step sideways and recall the rounds through
 The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
+
+## Lighting and combat in Reflections
+
+![A mercenary and Finch’s Warden in Kite Market](docs/reflections.jpg)
+
+Start **Visit Kite Market** and turn the Warden under the shop signs. Watch the colored reflections move along the pistol and armor. Fire at a freight container to see the hot rim cool to a chipped mark. Watch a mercenary's head and support hand as the rifle kicks.
+
+Six reflection probes capture the static scenery along each route. They fill over the first 36 frames of live play. A 3D light grid combines the brightest local emitters, bolt trails and impact flashes. The detailed preset blends neighbouring probes and checks the light path through the voxel field. Laptop mode uses smaller probes and four lights per cell. Both modes filter fine material highlights and use the headset's hidden-area mesh when its OpenXR runtime supplies one.
+
+Download the [comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections.html) and open it locally to compare the new lighting, recoil and decals. For repeatable close-ups and feature comparisons, run `Riftline.exe --capture --lighting` from a separate capture folder.
+
+## Godot credits
+
+Thanks to the [Godot Engine](https://godotengine.org/) contributors, Juan Linietsky and Ariel Manzur for the MIT-licensed rendering, OpenXR and animation references. See [implementation notes and upstream source links](engine/GODOT.md) and the [Godot MIT license](engine/Godot-LICENSE.txt).
 
 ## Street Level
 

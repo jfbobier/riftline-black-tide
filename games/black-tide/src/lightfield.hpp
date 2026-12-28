@@ -9,10 +9,12 @@
 struct LightField:rift::Irradiance {
     static Volume bake(const Mesh&world,const streets::City&city){
         vector<Sample> src(N);
-        auto write=[&](V p,V energy,float density){
+        vector<V> albedo(N);
+        auto write=[&](V p,V energy,float density,V color=V{.27f,.29f,.32f}){
             V q=(p-corner)/cell;
             if(q.x<1||q.y<1||q.z<1||q.x>=W-1||q.y>=H-1||q.z>=D-1)return;
-            Sample&t=src[int(q.x)+W*(int(q.y)+H*int(q.z))];
+            int i=int(q.x)+W*(int(q.y)+H*int(q.z));
+            Sample&t=src[i];albedo[i]+=color*density;
             t.rgb+=energy;t.density+=density;
         };
         for(size_t i=0;i+2<world.v.size();i+=3){
@@ -26,7 +28,8 @@ struct LightField:rift::Irradiance {
             // Offset thin neon tubes off the opaque sign backplate.
             if(luminous)p+=v.n*.18f;
             for(int u=0;u<steps;u++)for(int j=0;j<steps-u;j++)
-                write(p+(x*(u+.333f)+y*(j+.333f))/float(steps),flux,luminous?0.f:weight);
+                write(p+(x*(u+.333f)+y*(j+.333f))/float(steps),flux,luminous?0.f:weight,
+                      {v.c.x*v.c.x,v.c.y*v.c.y,v.c.z*v.c.z});
         }
         // Coarse solid cores leave the recesses of the imported storefronts
         // open. Lanterns, interiors and refrigerated displays have area proxies.
@@ -45,10 +48,12 @@ struct LightField:rift::Irradiance {
                 for(int i=-3;i<=3;i++)write(f.pt({dim.x*i*.123f,dim.y*.634f,dim.z*.489f}),tone*.872f,0);
             }
         }
-        for(auto&t:src){
+        for(int i=0;i<N;i++){
+            auto& t=src[i];
+            albedo[i]=albedo[i]/max(.001f,t.density);
             t.rgb=t.rgb/(1+.137f*length(t.rgb));
             t.density=sat(t.density*.65f);
         }
-        return integrate(std::move(src));
+        return integrate(std::move(src),albedo);
     }
 };

@@ -10,7 +10,6 @@ cbuffer Globals : register(b0) {
     float3 lightX; float dx;
     float3 lightY; float dy;
     float3 muzzle; float gammaOut;
-    float4 lamps[5];
     float act,zone,stop,weapon;
     float4 contact[5];
     float detailed,texel,lightZ,transfer;
@@ -220,6 +219,7 @@ float4 SkyPS(Screen s):SV_Target{
 // Blocker search and contact-hardening PCF. Both distances are measured
 // along the sun axis in metres, with a deterministic kernel in light space.
 float shadow(float3 p,float3 n){
+    if(passID==3)return .78;
     float3 q=shadowCoord(p+n*.016);
     float2 uv=q.xy*float2(.5,-.5)+.5;
     if(any(abs(q.xy)>.986))return 1;
@@ -259,6 +259,7 @@ float3 ggx(float3 n,float3 v,float3 l,float rough,float3 f0){
     float vis=1/(lerp(nv,1,k)*lerp(nl,1,k)+.0001);
     return fresnel(f0,dot(h,v))*(aa*.079577*vis/(d*d+.00001));
 }
+#include "../../../engine/include/rift/focus.hlsli"
 float3 spill(float3 p,float3 n,float3 v,float3 diffuse,float rough,float3 f0){
     float3 c=0;
     [unroll]for(int i=0;i<2;i++){
@@ -353,6 +354,7 @@ float4 SurfacePS(Lit o):SV_Target{
         slope+=d*wave*(.48/(.03+r))*gloss;
     }
     n=normalize(n+(tx*slope.x+ty*slope.y)*bump);
+    rough=riftRough(rough,n);
     float3 f0=lerp(.043.xxx,c,metal);
     float nv=saturate(dot(n,v));
     float nd=saturate(dot(n,sun));
@@ -369,6 +371,11 @@ float4 SurfacePS(Lit o):SV_Target{
     float3 key=act==0?float3(4.65,2.9,1.55):act==1?float3(.39,.48,.83):float3(3.13,4.11,5.88);
     radiance+=(diffuse+ggx(n,v,sun,rough,f0))*key*nd*vis;
     float3 env=lerp(float3(.05,.067,.082),float3(.51,.68,.85),saturate(refl.y*.9+.12));
+    [branch]if(passID==0||passID==4){
+        radiance+=riftLighting(p,n,v,diffuse,rough,f0,detailed>.5);
+        [branch]if(rough<.73&&metal>.18)
+            env=riftEnvironment(p,refl,rough,env,detailed>.5);
+    }
     radiance+=fresnel(f0,nv)*env*(.72-rough*.4)*occlusion*irradiance.w;
     // Long highlights across machined edges from the overhead strips.
     if(id==10||passID==4||id==3){
@@ -409,13 +416,6 @@ float4 SurfacePS(Lit o):SV_Target{
         radiance+=alarm*(diffuse+.047)*saturate(dot(n,rimLight));
         radiance+=alarm*.15*pow(saturate(dot(rimLight,refl)),14);
     }
-    [unroll]for(int j=0;j<5;j++){
-        float3 l=lamps[j].xyz-p;
-        float q=dot(l,l);
-        float3 ln=l*rsqrt(max(.0001,q));
-        float gleam=pow(saturate(dot(ln,refl)),19);
-        radiance+=float3(1,.066,.008)*lamps[j].w*(diffuse*saturate(dot(n,ln))+.24*gleam)/(.18+q);
-    }
     float3 toGun=muzzle-p;
     float gunDist2=dot(toGun,toGun);
     float facingFlash=saturate(dot(n,toGun)*rsqrt(.0001+gunDist2));
@@ -440,6 +440,7 @@ float4 SurfacePS(Lit o):SV_Target{
         radiance*=visibility;
     }
     if(id==4)radiance=c*o.material.y;
+    else if(passID==0)radiance=riftImpacts(p,normalize(o.n),radiance);
     float fog=1-exp(-dist*(.009+.026*smoothstep(6,43,dist)+.008*saturate(1-p.y*.19)));
     float3 air=haze(-v);
     float glow=pow(saturate(dot(-v,sun)),31);
@@ -672,8 +673,7 @@ float4 SkinPS(ArtLit o):SV_Target{
     al+=wear*(role==5?.038:.168);
     normal+=.088*(grain.gb-.5);
     n=normalize(n+t*normal.x+b*normal.y);
-    float variance=saturate(dot(ddx(n),ddx(n))+dot(ddy(n),ddy(n)));
-    rough=clamp(rough+speckle*.19-.038+variance*.36,.22,.9);
+    rough=riftRough(clamp(rough+speckle*.19-.038,.22,.9),n);
     float3 color=al*al;
     float3 f0=lerp(role==0||role==5?.016.xxx:.038.xxx,color,metal);
     float3 diffuse=color*(1-.68*metal);
@@ -701,6 +701,10 @@ float4 SkinPS(ArtLit o):SV_Target{
         float3 crossSection=normalize(float3(refl.x,refl.y,.01));
         float strip=pow(saturate(dot(crossSection,normalize(float3(l.xy,0)))),lerp(48,5,rough));
         reflectEnv+=tint*strip*1.66;
+    }
+    [branch]if(passID==0||passID==4){
+        lit+=riftLighting(p,n,v,diffuse,rough,f0,detailed>.5);
+        reflectEnv=riftEnvironment(p,refl,rough,reflectEnv,detailed>.5);
     }
     lit+=fresnel(f0,nv)*reflectEnv*(1-.69*rough)*(role==0?.45:.78);
     float3 soft=normalize(float3(-.37,.58,.77));
@@ -766,9 +770,8 @@ float4 StreetPS(StreetLit o):SV_Target{
     delta+=(micro.gb-.5)*(scanned?.029:.106);
     float nz=scanned?sqrt(saturate(1-dot(delta,delta))):1;
     n=normalize(n*max(.16,nz)+t*delta.x+b*delta.y);
-    float var=saturate(dot(ddx(n),ddx(n))+dot(ddy(n),ddy(n)));
     float metal=sr.a;
-    float rough=clamp(sr.b+.23*(dirt.r-.5)+var*.37-(act==1?.138:.043),.226,.87);
+    float rough=riftRough(clamp(sr.b+.23*(dirt.r-.5)-(act==1?.138:.043),.226,.87),n);
     float luma=dot(al,float3(.2126,.7152,.0722));
     float3 pigment=al*al;
     float3 emit=0;
@@ -838,7 +841,7 @@ float4 StreetPS(StreetLit o):SV_Target{
     }else if(scanned){
         // Scans contain real colour variation. Preserve it under the local
         // lights without the display emission or heavy grime of the prop set.
-        rough=clamp(sr.b+var*.28,.19,.94);
+        rough=riftRough(clamp(sr.b,.19,.94),n);
         if(kind==34) pigment=lerp(pigment,luma*luma,.42)*.57;
         if(kind==39) pigment*=1.54;
         if(kind<=27){
@@ -882,6 +885,10 @@ float4 StreetPS(StreetLit o):SV_Target{
         }
         lit+=(diffuse+.031)*irradiance*.921;
         env+=irradiance*.41;
+        [branch]if(passID==0){
+            lit+=riftLighting(p,n,v,diffuse,rough,f0,detailed>.5);
+            if(rough<.72)env=riftEnvironment(p,refl,rough,env,detailed>.5);
+        }
         if(act==1){
             lit+=spill(p,n,v,diffuse,rough,f0);
             float3 delta=float3(sign(p.x)*4.56,3.27,round((p.z-2.66)/4.83)*4.83+2.66)-p;
@@ -901,6 +908,7 @@ float4 StreetPS(StreetLit o):SV_Target{
         lit*=scanned?.66+.34*saturate(height*14):.31+.69*saturate(height*2.51);
     }
     lit+=fresnel(f0,nv)*env*(1-.59*rough);
+    if(passID==0&&farField==0)lit=riftImpacts(p,normalize(o.n),lit);
     float3 air=act==0?haze(-v)*.84:act==1?lerp(float3(.018,.057,.136),float3(.148,.017,.083),smoothstep(-9,12,p.x)):float3(.037,.048,.103);
     float fog=1-exp(-dist*(act==0?.0148:act==1?.035:.0062));
     if(act==1&&farField!=0){
