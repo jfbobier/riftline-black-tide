@@ -6,7 +6,7 @@
 #include "models.hpp"
 #include "materials.hpp"
 #include "lightfield.hpp"
-#include "focus_gpu.hpp"
+#include "weather.hpp"
 #include "visibility.hpp"
 #include <future>
 
@@ -45,7 +45,14 @@ struct Renderer:rift::Graphics {
     ComPtr<ID3D11RasterizerState> raster;
     ComPtr<ID3D11SamplerState> sampler[4];
     ComPtr<ID3D11DepthStencilState> readWrite,disabled;
-    Image noise,shadow,scene,depth,mirror,mirrorDepth,glow,blurTemp,monitor;
+    Image noise,glow,blurTemp,monitor,roofs,occlusion;
+    rift::radiance::Layers shadow,scene,depth,mirror,mirrorDepth;
+    rift::radiance::Environment env;
+    rift::radiance::Weather weather;
+    ComPtr<ID3D11PixelShader> horizon;
+    bool paired=false;
+    UINT eyes=1,eyeIndex=0;
+    int roofSection=-1;
     Buffer station,actors,gun,interfaceVB;
     Mesh dyn;
     Materials materials;
@@ -110,17 +117,15 @@ struct Renderer:rift::Graphics {
     void resources(UINT w,UINT h){
         if(w==width && h==height)return;
         width=w;height=h;
-        scene=image(w,h,hdr);depth=image(w,h,zFormat);
-        mirror=image(w/2,h/2,hdr);mirrorDepth=image(w/2,h/2,zFormat);
+        UINT views=paired?2:1;
+        scene.init(device.Get(),w,h,views,false);depth.init(device.Get(),w,h,views,true);
+        mirror.init(device.Get(),w/2,h/2,views,false);mirrorDepth.init(device.Get(),w/2,h/2,views,true);
+        occlusion=image(w/2,h/2,DXGI_FORMAT_R16G16_FLOAT);
         glow=image(w/4,h/4,hdr);blurTemp=image(w/4,h/4,hdr);
         trace<<"Render resolution: "<<w<<" x "<<h<<std::endl;
     }
     ComPtr<ID3DBlob> compile(const char*entry,const char*profile){
-        ComPtr<ID3DBlob> bytecode,errors;
-        HRESULT result=D3DCompileFromFile((root/"src"/"scene.hlsl").c_str(),nullptr,D3D_COMPILE_STANDARD_FILE_INCLUDE,
-            entry,profile,D3DCOMPILE_OPTIMIZATION_LEVEL3|D3DCOMPILE_ENABLE_STRICTNESS,0,&bytecode,&errors);
-        if(errors)trace<<static_cast<char*>(errors->GetBufferPointer())<<std::endl;
-        check(result,entry);return bytecode;
+        return shaders.compile(root/"src"/"scene.hlsl",entry,profile,paired);
     }
     void generateNoise(){
         constexpr int n=1024;
@@ -185,7 +190,10 @@ struct Renderer:rift::Graphics {
             HR(device->CreatePixelShader(code->GetBufferPointer(),code->GetBufferSize(),nullptr,&p));
         };
         ps("SurfacePS",surface);ps("SkyPS",sky);ps("BloomPS",down);ps("BlurPS",blur);
-        ps("PostPS",post);ps("OverlayPS",hud);
+        ps("PostPS",post);ps("OverlayPS",hud);ps("HorizonPS",horizon);
+        auto engine=root/".."/".."/"engine";
+        env.setup(device.Get(),engine/"vendor"/"radiance"/"ltc.bin");
+        weather.init(device.Get(),root/"src"/"scene.hlsl",paired,shaders);
         D3D11_BUFFER_DESC d{};d.ByteWidth=sizeof(Globals);d.BindFlags=D3D11_BIND_CONSTANT_BUFFER;
         HR(device->CreateBuffer(&d,nullptr,&cb));
         D3D11_RASTERIZER_DESC r{};r.FillMode=D3D11_FILL_SOLID;r.CullMode=D3D11_CULL_NONE;r.DepthClipEnable=TRUE;
@@ -202,15 +210,20 @@ struct Renderer:rift::Graphics {
         HR(device->CreateDepthStencilState(&ds,&readWrite));
         ds.DepthEnable=FALSE;HR(device->CreateDepthStencilState(&ds,&disabled));
         clustered.init(device.Get());
-        reflections.init(device.Get(),low?64:128);
+        reflections.init(device.Get(),low?64:128,engine/"include"/"rift"/"radiance.hlsl",&shaders);
+        reflections.useGGX=(env.data.effects&rift::radiance::GGX)!=0;
         hidden.init(device.Get(),compile("HiddenVS","vs_5_0").Get());
-        generateNoise();sunSize=low?1536:3072;
-        shadow=image(sunSize,sunSize,zFormat);
+        generateNoise();sunSize=low?1024:1792;
+        shadow.init(device.Get(),sunSize,sunSize,low?2:3,true);
+        roofs=image(384,1152,zFormat);
+        trace<<"Radiance flags "<<env.data.effects<<", "<<sunSize<<"px shadows, stereo "
+             <<(paired?"instanced":"separate")<<std::endl;
         if(!low)for(auto &map:shopDepth)map=image(1024,1024,zFormat);
         field.setup(device.Get());nextField.setup(device.Get());
         city.setup(device.Get(),ctx.Get(),compile("StreetVS","vs_5_0").Get(),compile("StreetPS","ps_5_0").Get());
         materials.load(device.Get(),ctx.Get());
         figures.setup(device.Get(),ctx.Get(),compile("SkinVS","vs_5_0").Get(),compile("SkinPS","ps_5_0").Get());
+        shaders.report();
     }
     void constants(int pass){
         g.pass=float(pass);ctx->UpdateSubresource(cb.Get(),0,nullptr,&g,0,0);
@@ -228,11 +241,11 @@ struct Renderer:rift::Graphics {
         UINT size=sizeof(Vertex),offset=0;
         ctx->IASetInputLayout(layout.Get());
         ctx->IASetVertexBuffers(0,1,b.gpu.GetAddressOf(),&size,&offset);
-        ctx->Draw(b.count,0);
+        ctx->DrawInstanced(b.count,eyes,0,0);
     }
     void screen(ID3D11PixelShader*shader){
         ctx->OMSetDepthStencilState(shader==sky.Get()?readWrite.Get():disabled.Get(),0);ctx->IASetInputLayout(nullptr);
-        ctx->VSSetShader(screenVS.Get(),nullptr,0);ctx->PSSetShader(shader,nullptr,0);ctx->Draw(3,0);
+        ctx->VSSetShader(screenVS.Get(),nullptr,0);ctx->PSSetShader(shader,nullptr,0);ctx->DrawInstanced(3,eyes,0,0);
     }
     // Only CPU data crosses the worker boundary. The render thread owns all
     // D3D11 resources. Prep one section ahead while the player is still outside.
@@ -307,11 +320,17 @@ struct Renderer:rift::Graphics {
         if(game.act()==1)g.sun=norm({-.33f,.88f,.52f});
         if(game.act()==2)g.sun=norm({.79f,.34f,-.68f});
         g.lightX=norm(cross(Y,g.sun));g.lightY=cross(g.sun,g.lightX);
+        env.data.fit(game.player.head.p,g.lightX,g.lightY,sunSize,low);
+        if(!(env.data.effects&rift::radiance::Shadows)){
+            env.data.cascades[0]=env.data.cascades[env.data.count-1];env.data.count=1;
+        }
+        env.begin(device.Get(),ctx.Get(),g.sun.y);
         g.hit=game.damage*2.38f;g.block=game.block*4;
         g.flash=game.flash*16;g.muzzle=game.player.gun.pt({0,.027f,-game.barrel()});
         auto& grid=clustered.grid;
         grid.clear();
-        for(const auto& lamp:emitters)grid.add(lamp);
+        for(const auto& lamp:emitters)
+            if((env.data.effects&rift::radiance::Area)||dot(lamp.halfU,lamp.halfU)==0)grid.add(lamp);
         for(auto& bolt:game.bolts)grid.add({bolt.pos,3.1f,{2.3f,.15f,.029f},2});
         for(auto& mark:game.impacts.marks)if(mark.age<.22f)
             grid.add({mark.centre+mark.normal*.08f,1.52f,mark.color*(1-mark.age/.22f),2});
@@ -331,17 +350,25 @@ struct Renderer:rift::Graphics {
         models::actors(dyn,game);figures.prepare(dyn,game);upload(actors,dyn);dyn.v.clear();
         if(game.player.tracked)models::weapons(dyn,game);
         upload(gun,dyn);models::interfaceMesh(dyn,game,paused,aspect,tanY);upload(interfaceVB,dyn);
-        auto depthPass=[&](int pass,Image &target,UINT res){
-            bind(nullptr,target.dsv.Get(),res,res);constants(pass);
+        auto depthPass=[&](int pass,ID3D11DepthStencilView* target,UINT res){
+            bind(nullptr,target,res,res);constants(pass);
             draw(station,nullptr);draw(actors,nullptr);figures.draw(ctx.Get(),false,true);
             city.draw(ctx.Get(),g,true);
             ctx->OMSetRenderTargets(0,nullptr,nullptr);
         };
         tex(1,nullptr);tex(12,nullptr);tex(13,nullptr);
-        depthPass(2,shadow,sunSize);
+        for(UINT k=0;k<env.data.count;k++){
+            env.data.split=k;env.apply(ctx.Get());
+            depthPass(2,shadow.layer[k].Get(),sunSize);
+        }
+        if(roofSection!=game.index&&(env.data.effects&rift::radiance::Particles)){
+            bind(nullptr,roofs.dsv.Get(),384,1152);constants(12);
+            draw(station,nullptr);city.draw(ctx.Get(),g,true);
+            ctx->OMSetRenderTargets(0,nullptr,nullptr);roofSection=game.index;
+        }
         if(!low&&game.act()==1){
             for(int i=0;i<2;i++){
-                depthPass(10+i,shopDepth[i],1024);
+                depthPass(10+i,shopDepth[i].dsv.Get(),1024);
                 tex(12+i,shopDepth[i].srv.Get());
             }
         }
@@ -358,22 +385,50 @@ struct Renderer:rift::Graphics {
             draw(station,surface.Get());city.draw(ctx.Get(),g);screen(sky.Get());
         });
         g=saved;
+        vector<rift::radiance::Weather::Particle> births;
+        if(env.data.effects&rift::radiance::Particles){
+            for(auto &s:game.sparks)if(s.hot&&births.size()<rift::radiance::Weather::maxSparks)
+                births.push_back({s.pos,s.age,s.velocity,game.plan.ground(s.pos)+.018f});
+            env.data.gravity=game.lowG()?1.3f:9.8f;
+            constants(0);
+            weather.simulate(ctx.Get(),env,cb.Get(),roofs.srv.Get(),sampler[3].Get(),births,
+                game.act()==2?0:game.act()==1?(low?1100:3200):(low?520:1600));
+        }else weather.count=0;
     }
-    void render(const Camera &camera,ID3D11RenderTargetView *out,UINT w,UINT h,bool gamma=true){
-        resources(w,h);g.dx=1.f/w;g.dy=1.f/h;g.gamma=gamma?1.f:0.f;
-        g.l=camera.l;g.r=camera.r;g.b=camera.b;g.t=camera.t;
-        Frame a=camera.pose;
-        auto view=[&](float reflectSign,int pass){
-            g.eye=a.p;g.right=a.x;g.up=a.y;g.back=a.z;
-            g.eye.y*=reflectSign; g.right.y*=reflectSign; g.up.y*=reflectSign; g.back.y*=reflectSign;
-            constants(pass);
-            // Prime depth so occluded buildings and deck plates skip surface shading.
+    static void cameraData(Globals& data,const Camera& camera,float sign=1){
+        auto a=camera.pose;
+        data.l=camera.l;data.r=camera.r;data.b=camera.b;data.t=camera.t;
+        data.eye=a.p;data.right=a.x;data.up=a.y;data.back=a.z;
+        data.eye.y*=sign;data.right.y*=sign;data.up.y*=sign;data.back.y*=sign;
+    }
+    void geometry(const Camera&camera,UINT w,UINT h,const Camera* other=nullptr,const rift::HiddenArea* masks=nullptr){
+        resources(w,h);g.dx=1.f/w;g.dy=1.f/h;
+        eyes=other?2:1;env.data.weather=eyes;env.data.slice=0;
+        auto view=[&](float sign,int pass){
+            cameraData(g,camera,sign);
+            Globals second=g;
+            if(other){
+                env.data.secondEye(*other,sign<0);
+                cameraData(second,*other,sign);
+            }
+            env.apply(ctx.Get());constants(pass);
             if(pass==0){
                 ctx->OMSetDepthStencilState(readWrite.Get(),0);
-                hidden.draw(ctx.Get());
+                if(other){
+                    // Hidden-area geometry and tangent-space frusta belong to individual eyes.
+                    for(UINT i=0;i<2;i++){
+                        hidden.select(device.Get(),i,masks[i]);
+                        if(hidden.active<0)continue;
+                        ctx->OMSetRenderTargets(0,nullptr,depth.layer[i].Get());
+                        cameraData(g,i?*other:camera);constants(0);hidden.draw(ctx.Get());
+                    }
+                    cameraData(g,camera);constants(0);
+                    ctx->OMSetRenderTargets(1,scene.rtv.GetAddressOf(),depth.dsv.Get());
+                }else hidden.draw(ctx.Get());
                 draw(station,nullptr);draw(actors,nullptr);
             }
-            draw(station,surface.Get());draw(actors,surface.Get());figures.draw(ctx.Get());city.draw(ctx.Get(),g);screen(sky.Get());
+            draw(station,surface.Get());draw(actors,surface.Get());figures.draw(ctx.Get(),false,false,eyes);
+            city.draw(ctx.Get(),g,false,other?&second:nullptr);screen(sky.Get());
         };
         tex(2,nullptr);
         if(!low){
@@ -382,16 +437,32 @@ struct Renderer:rift::Graphics {
             const float base[4]={.19f,.24f,.26f,1};ctx->ClearRenderTargetView(mirror.rtv.Get(),base);
         }
         bind(scene.rtv.Get(),depth.dsv.Get(),w,h);
-        if(hidden.active>=0){
+        if(other||hidden.active>=0){
             const float black[4]={0,0,0,1};
             ctx->ClearRenderTargetView(scene.rtv.Get(),black);
         }
-        tex(2,mirror.srv.Get());view(1,0);constants(4);figures.draw(ctx.Get(),true);draw(gun,surface.Get());
+        tex(2,mirror.srv.Get());view(1,0);constants(4);
+        figures.draw(ctx.Get(),true,false,eyes);draw(gun,surface.Get());
+        weather.draw(ctx.Get(),eyes);eyes=1;
+    }
+    void stereoViews(const Camera* cameras,const rift::HiddenArea* masks,UINT w,UINT h){
+        eyeIndex=0;
+        if(paired)geometry(cameras[0],w,h,cameras+1,masks);
+    }
+    void render(const Camera &camera,ID3D11RenderTargetView *out,UINT w,UINT h,bool gamma=true){
+        if(!paired)geometry(camera,w,h);
+        cameraData(g,camera);g.gamma=gamma?1.f:0.f;
+        env.data.slice=paired?eyeIndex++:0;env.apply(ctx.Get());constants(0);
+        tex(26,nullptr);
+        if(env.data.effects&rift::radiance::Occlusion){
+            bind(occlusion.rtv.Get(),nullptr,w/2,h/2);
+            tex(5,depth.srv.Get());screen(horizon.Get());
+        }
         bind(glow.rtv.Get(),nullptr,w/4,h/4);tex(3,scene.srv.Get());tex(5,depth.srv.Get());screen(down.Get());
         bind(blurTemp.rtv.Get(),nullptr,w/4,h/4);tex(4,glow.srv.Get());constants(6);screen(blur.Get());
         tex(4,nullptr);bind(glow.rtv.Get(),nullptr,w/4,h/4);tex(4,blurTemp.srv.Get());constants(7);screen(blur.Get());
         bind(out,nullptr,w,h);tex(4,glow.srv.Get());tex(5,depth.srv.Get());
-        constants(low?9:8);screen(post.Get());
+        tex(26,occlusion.srv.Get());constants(low?9:8);screen(post.Get());
         draw(interfaceVB,hud.Get());
         ctx->OMSetRenderTargets(0,nullptr,nullptr);
         tex(3,nullptr);tex(4,nullptr);tex(5,nullptr);

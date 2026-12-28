@@ -383,7 +383,9 @@ static int run(const vector<std::wstring>&args){
     if(!still&&!has(L"--desktop")){
         try{
             vr=std::make_unique<VR>();vr->probe(dx12);
-            r.initDevice(&vr->req.adapterLuid,false,vr->dx12);vr->setup(r,scale);vrActive=true;
+            r.initDevice(&vr->req.adapterLuid,false,vr->dx12);
+            r.paired=!has(L"--dual-pass")&&rift::radiance::layered(r.device.Get());
+            vr->setup(r,scale);vrActive=true;
         }catch(std::exception&e){
             if(test||has(L"--vr"))throw;
             trace<<"Desktop fallback: "<<e.what()<<std::endl;
@@ -391,6 +393,17 @@ static int run(const vector<std::wstring>&args){
         }
     }
     if(!vr)r.initDevice(nullptr,has(L"--warp"),dx12);
+    if(still&&has(L"--lighting")&&!has(L"--dual-pass"))
+        r.paired=rift::radiance::layered(r.device.Get());
+    auto &flags=r.env.data.effects;
+    using namespace rift::radiance;
+    if(has(L"--no-area"))flags&=~Area;
+    if(has(L"--no-ggx"))flags&=~GGX;
+    if(has(L"--one-shadow"))flags&=~Shadows;
+    if(has(L"--no-atmosphere"))flags&=~Sky;
+    if(has(L"--no-weather"))flags&=~Particles;
+    if(has(L"--no-ao"))flags&=~Occlusion;
+    if(!r.paired)flags&=~Stereo;
     r.setup(fast);
     if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
     if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}

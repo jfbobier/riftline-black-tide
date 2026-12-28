@@ -17,11 +17,11 @@ cbuffer Globals : register(b0) {
     float focus,night,zoom,unused;
 };
 Texture2D<float4> textureMap : register(t0);
-Texture2D<float> sunlight : register(t1);
-Texture2D<float4> wet : register(t2);
-Texture2D<float4> scene : register(t3);
+Texture2DArray<float> sunlight : register(t1);
+Texture2DArray<float4> wet : register(t2);
+Texture2DArray<float4> scene : register(t3);
 Texture2D<float4> bloom : register(t4);
-Texture2D<float> depthMap : register(t5);
+Texture2DArray<float> depthMap : register(t5);
 Texture2DArray<float4> albedoMap : register(t6);
 Texture2DArray<float4> normalMap : register(t7);
 Texture2DArray<float4> packedMap : register(t8);
@@ -30,20 +30,19 @@ SamplerState edgeLinear : register(s1);
 SamplerComparisonState shadowPCF : register(s2);
 SamplerState nearestPoint : register(s3);
 
+#include "../../../engine/include/rift/radbase.hlsli"
+#include "../../../engine/include/rift/weather.hlsli"
+
 struct In {
     float3 p:POSITION; float3 n:NORMAL; float3 c:COLOR;
     float2 material:TEXCOORD0;
     float2 uv:TEXCOORD1; float4 tangent:TEXCOORD2;
 };
-struct Lit {
+struct Lit { RIFT_LAYER;
     float4 clip:SV_Position; float3 p:POSITION; float3 n:NORMAL; float3 c:COLOR;
     nointerpolation float2 material:TEXCOORD0;
     float2 uv:TEXCOORD1; nointerpolation float4 tangent:TEXCOORD2;
 };
-float3 shadowCoord(float3 p){
-    float3 q=p-float3(0,3,lightZ);
-    return float3(dot(q,lightX)/27,dot(q,lightY)/27,.5-dot(q,sun)/100);
-}
 Texture3D<float4> field : register(t11);
 Texture2D<float> leftDepth : register(t12);
 Texture2D<float> rightDepth : register(t13);
@@ -118,24 +117,19 @@ float lampVisibility(float3 p,float3 n,int j){
     }
     return mask;
 }
-Lit VS(In vin){
-    Lit o;
-    float3 v=vin.p-eye;
-    float z=-dot(v,back);
-    float2 scale=frustum.yw-frustum.xz;
-    float2 off=frustum.yw+frustum.xz;
-    float2 xy=(2*float2(dot(v,right),dot(v,up))-off*z)/scale;
-    const float nearZ=.045,farZ=210;
-    o.clip=float4(xy,(z-nearZ)*(farZ/(farZ-nearZ)),z);
-    if(passID==2)o.clip=float4(shadowCoord(vin.p),1);
-    if(passID>=10)o.clip=projectShop(vin.p,passID==10?0:1);
+Lit VS(In vin,uint id:SV_InstanceID){
+    Lit o;o.lens=id;
+    o.clip=riftProject(vin.p,id);
+    if(passID==2)o.clip=float4(riftShadowCoord(vin.p,splitID),1);
+    if(passID==10||passID==11)o.clip=projectShop(vin.p,passID==10?0:1);
+    if(passID==12)o.clip=rainProject(vin.p);
     o.uv=vin.uv;o.tangent=vin.tangent;
     o.p=vin.p;o.n=vin.n;o.c=vin.c;o.material=vin.material;
     return o;
 }
-struct Screen {float4 p:SV_Position;float2 uv:TEXCOORD0;};
-Screen ScreenVS(uint i:SV_VertexID){
-    Screen s;
+struct Screen { RIFT_LAYER;float4 p:SV_Position;float2 uv:TEXCOORD0;};
+Screen ScreenVS(uint i:SV_VertexID,uint id:SV_InstanceID){
+    Screen s;s.lens=id;
     s.uv=float2((i<<1)&2,i&2);
     s.p=float4(s.uv*float2(2,-2)+float2(-1,1),1,1);
     return s;
@@ -146,8 +140,10 @@ float3 viewDir(float2 uv){
 }
 float3 haze(float3 dir){
     float l=saturate(dot(dir,sun));
-    return lerp(float3(.128,.202,.253),float3(.54,.353,.202),pow(l,6))
+    float3 value=lerp(float3(.128,.202,.253),float3(.54,.353,.202),pow(l,6))
             +float3(.82,.49,.21)*pow(l,46);
+    if((effects&8)&&act==0)value=skyScatter(dir)*.94+.026;
+    return value;
 }
 
 float rand21(float2 p){
@@ -199,6 +195,10 @@ float3 starfield(float3 d){
 
 float4 SkyPS(Screen s):SV_Target{
     float3 d=viewDir(s.uv);
+    if(s.lens){
+        float2 ab=lerp(otherFov.xz,otherFov.yw,float2(s.uv.x,1-s.uv.y));
+        d=normalize(otherRight.xyz*ab.x+otherUp.xyz*ab.y-otherBack.xyz);
+    }
     if(act==2)return float4(starfield(d),1);
     if(act==1){
         float3 horizon=float3(.045,.092,.201)+float3(.143,.024,.073)*saturate(d.x+.2);
@@ -210,42 +210,13 @@ float4 SkyPS(Screen s):SV_Target{
     float4 k=textureMap.Sample(repeatLinear,uv*2.83+float2(.02,.00043*time));
     float cloud=smoothstep(.245,.69,n.r*.72+k.r*.28);
     float3 sky=lerp(float3(.049,.10,.142),float3(.4,.441,.483),cloud);
-    float3 c=lerp(haze(d),sky,smoothstep(-.09,.71,d.y)*.92);
+    float3 c=lerp(haze(d),sky,smoothstep(-.09,.71,d.y)*((effects&8)?.49:.92));
     float q=max(0,dot(d,sun));
     c+=float3(1,.61,.32)*(pow(q,95)*1.85+pow(q,1100)*4+smoothstep(.99961,.99983,q)*18);
     c*=lerp(1,(.55+n.r*.77)*(.78+k.r*.44),smoothstep(0,.32,d.y));
     return float4(c,1);
 }
-// Blocker search and contact-hardening PCF. Both distances are measured
-// along the sun axis in metres, with a deterministic kernel in light space.
-float shadow(float3 p,float3 n){
-    if(passID==3)return .78;
-    float3 q=shadowCoord(p+n*.016);
-    float2 uv=q.xy*float2(.5,-.5)+.5;
-    if(any(abs(q.xy)>.986))return 1;
-    float dep=q.z-.00019;
-    float sum=0;
-    [branch]if(detailed<.5||passID==1){
-        [unroll]for(int i=0;i<4;i++)
-            sum+=sunlight.SampleCmpLevelZero(shadowPCF,uv+(float2(i%2,i/2)-.5)*texel,dep);
-        return sum*.25;
-    }
-    const float2 disc[9]={float2(0,0),float2(-.331,.192),float2(.14,-.492),
-        float2(.349,.458),float2(-.667,-.116),float2(.707,-.393),
-        float2(-.31,.773),float2(-.396,-.832),float2(.92,.247)};
-    float gap=0,count=0;
-    [unroll]for(int k=0;k<5;k++){
-        float z=sunlight.SampleLevel(nearestPoint,uv+disc[k]*texel*5,0);
-        float d=(dep-z)*100;
-        gap+=max(0,d);
-        count+=d>.012?1:0;
-    }
-    float radius=clamp(.82+gap/max(count,1)*(act==1?.62:1.12),.91,5.75);
-    float bias=(1-saturate(dot(n,sun)))*radius*texel*.33;
-    [unroll]for(int j=0;j<9;j++)
-        sum+=sunlight.SampleCmpLevelZero(shadowPCF,uv+disc[j]*radius*texel,dep-bias);
-    return sum*(1./9);
-}
+#include "../../../engine/include/rift/shadows.hlsli"
 float3 fresnel(float3 f0,float ct){
     float a=1-saturate(ct);float b=a*a;
     return f0+(1-f0)*(b*b*a);
@@ -274,8 +245,8 @@ float3 spill(float3 p,float3 n,float3 v,float3 diffuse,float rough,float3 f0){
 }
 float4 SurfacePS(Lit o):SV_Target{
     float3 p=o.p;
-    float3 n=normalize(o.n),v=normalize(eye-p);
-    float dist=length(p-eye);
+    float3 n=normalize(o.n),v=normalize((o.lens?otherEye.xyz:eye)-p);
+    float dist=length(p-(o.lens?otherEye.xyz:eye));
     int id=int(o.material.x+.5);
     float3 c=o.c*o.c;
     if(id==5) return float4(c*o.material.y,1);
@@ -422,10 +393,10 @@ float4 SurfacePS(Lit o):SV_Target{
     [branch]if(flash>.001)radiance+=localVisibility(p,n,muzzle)*float3(.25,.69,1)*flash*(diffuse+.055)*(.035+.46*facingFlash)/(.031+gunDist2);
     if(passID==0 && gloss>0 && an.y>.95 && p.y<.021){
         float2 st=o.clip.xy*float2(dx,dy)+slope*(.048-gloss*.039);
-        float3 mirror=wet.SampleLevel(edgeLinear,st,0).rgb;
+        float3 mirror=wet.SampleLevel(edgeLinear,float3(st,o.lens),0).rgb;
         // Broaden the image across rougher puddles along the reflection axis.
         float2 smear=float2(.00041,.013)*rough*(1-.49*gloss);
-        float3 spread=wet.SampleLevel(edgeLinear,st+smear,0).rgb+wet.SampleLevel(edgeLinear,st-smear,0).rgb;
+        float3 spread=wet.SampleLevel(edgeLinear,float3(st+smear,o.lens),0).rgb+wet.SampleLevel(edgeLinear,float3(st-smear,o.lens),0).rgb;
         mirror=lerp(mirror,spread*.5,.33);
         float w=gloss*((act==1?.235:.19)+.66*pow(1-nv,3));
         radiance=lerp(radiance,mirror,w);
@@ -452,6 +423,7 @@ float4 SurfacePS(Lit o):SV_Target{
     }
     if(act==2){air=float3(.042,.071,.105);fog=1-exp(-dist*.0057);}
     radiance=lerp(radiance,air,fog);
+    if(act==0&&(effects&8))radiance=aerial(radiance,-v,dist,.76);
     float3 span=burstAt-p;
     [branch]if(burstFade>.001)radiance+=localVisibility(p,n,burstAt)*float3(1,.35,.05)*burstFade*18*
         (.17+.83*saturate(dot(n,span)*rsqrt(.01+dot(span,span))))/(1+dot(span,span));
@@ -462,12 +434,12 @@ float4 BloomPS(Screen s):SV_Target{
     float3 c=0;
     [unroll]for(int i=0;i<4;i++){
         float2 uv=s.uv+float2(dx,dy)*(float2(i%2,i/2)-.5)*2;
-        c+=max(0,scene.Sample(edgeLinear,uv).rgb-.94)*.25;
+        c+=max(0,scene.Sample(edgeLinear,float3(uv,outputEye)).rgb-.94)*.25;
     }
     if(act==2)return float4(c,1);
     // Integrate a short path through sunlit mist at quarter resolution.
     // A depth limit prevents shafts bleeding through the steelwork.
-    float z=depthMap.SampleLevel(nearestPoint,s.uv,0);
+    float z=depthMap.SampleLevel(nearestPoint,float3(s.uv,outputEye),0);
     float3 ray=viewDir(s.uv);
     float len=min(19,.045/(1-z*(1-.045/210))/max(.1,-dot(ray,back)));
     float density=0;
@@ -501,9 +473,9 @@ float4 BloomPS(Screen s):SV_Target{
     }
     [unroll]for(int j=0;j<10;j++){
         float3 p=eye+ray*((j+jitter)*len*.1);
-        float3 light=shadowCoord(p);
+        float3 light=riftShadowCoord(p,splitCount-1);
         float2 uv=light.xy*float2(.5,-.5)+.5;
-        float lit=sunlight.SampleCmpLevelZero(shadowPCF,uv,light.z-.0003);
+        float lit=sunlight.SampleCmpLevelZero(shadowPCF,float3(uv,splitCount-1),light.z-.00014);
         float steam=textureMap.SampleLevel(repeatLinear,p.xz*.053+p.yy*.041+float2(time*.008,0),2).r;
         density+=lit*(.35+steam);
     }
@@ -522,27 +494,14 @@ float4 BlurPS(Screen s):SV_Target{
     return float4(c,1);
 }
 float viewZ(float2 uv){
-    float d=depthMap.SampleLevel(nearestPoint,uv,0);
+    float d=depthMap.SampleLevel(nearestPoint,float3(uv,outputEye),0);
     return .045/(1-d*(1-.045/210));
 }
 float3 posAt(float2 uv){
     float2 a=lerp(frustum.xz,frustum.yw,float2(uv.x,1-uv.y));
     return float3(a,1)*viewZ(uv);
 }
-float ao(float2 uv){
-    float3 p=posAt(uv);
-    float3 n=normalize(cross(ddx(p),ddy(p)));
-    float radius=min(.43,p.z*.24);
-    float total=0;
-    [unroll]for(int i=0;i<10;i++){
-        float angle=i*2.39996;
-        float2 offset=float2(cos(angle),sin(angle))*(i+1)*.091*radius/(p.z*(frustum.yw-frustum.xz));
-        float3 d=posAt(uv+offset)-p;
-        float r=length(d);
-        total+=saturate(dot(n,d)/(r+.0001)-.095)*saturate(1-r/radius);
-    }
-    return 1-min(.59,total*.25);
-}
+#include "../../../engine/include/rift/horizon.hlsli"
 // Estimate the edge direction in compressed luminance. Filter across jagged
 // diagonal steps only, before bloom, with the HUD drawn sharp in its own pass.
 float brightness(float3 c){
@@ -551,17 +510,17 @@ float brightness(float3 c){
 }
 float3 antialias(float2 uv,float3 c){
     float2 pixel=float2(dx,dy);
-    float tl=brightness(scene.SampleLevel(edgeLinear,uv-.5*pixel,0).rgb);
-    float tr=brightness(scene.SampleLevel(edgeLinear,uv+float2(.5,-.5)*pixel,0).rgb);
-    float bl=brightness(scene.SampleLevel(edgeLinear,uv+float2(-.5,.5)*pixel,0).rgb);
-    float br=brightness(scene.SampleLevel(edgeLinear,uv+.5*pixel,0).rgb);
+    float tl=brightness(scene.SampleLevel(edgeLinear,float3(uv-.5*pixel,outputEye),0).rgb);
+    float tr=brightness(scene.SampleLevel(edgeLinear,float3(uv+float2(.5,-.5)*pixel,outputEye),0).rgb);
+    float bl=brightness(scene.SampleLevel(edgeLinear,float3(uv+float2(-.5,.5)*pixel,outputEye),0).rgb);
+    float br=brightness(scene.SampleLevel(edgeLinear,float3(uv+.5*pixel,outputEye),0).rgb);
     float2 tangent=float2(tl+tr-bl-br,tr+br-tl-bl);
     float peak=max(abs(tangent.x),abs(tangent.y));
     float3 result=c;
     [branch]if(peak>.135){
         float2 ds=pixel*tangent*(.83/peak);
-        float3 sampleA=scene.SampleLevel(edgeLinear,uv-ds,0).rgb;
-        float3 sampleB=scene.SampleLevel(edgeLinear,uv+ds,0).rgb;
+        float3 sampleA=scene.SampleLevel(edgeLinear,float3(uv-ds,outputEye),0).rgb;
+        float3 sampleB=scene.SampleLevel(edgeLinear,float3(uv+ds,outputEye),0).rgb;
         float3 average=(sampleA+sampleB)*.5;
         float amount=saturate((peak-.135)*2.85)*.59;
         result=lerp(c,average,amount/(1+abs(brightness(average)-brightness(c))*1.89));
@@ -570,8 +529,9 @@ float3 antialias(float2 uv,float3 c){
 }
 float4 PostPS(Screen s):SV_Target{
     float2 uv=s.uv;
-    float3 c=scene.Sample(edgeLinear,uv).rgb;
-    [branch]if(passID<8.5)c=antialias(uv,c)*ao(uv);
+    float3 c=scene.Sample(edgeLinear,float3(uv,outputEye)).rgb;
+    [branch]if(passID<8.5)c=antialias(uv,c);
+    if(effects&32)c*=ambientVisibility(uv);
     float3 glow=bloom.Sample(edgeLinear,uv).rgb;
     c+=glow*(act==1?.319:.288);
     float2 v=uv*2-1;
@@ -607,11 +567,11 @@ struct ArtVertex {
     float3 p:POSITION; float3 n:NORMAL;float4 tangent:TANGENT;
     float2 uv:TEXCOORD0;uint4 joints:BLENDINDICES;float4 weights:BLENDWEIGHT;float4 tint:COLOR;
 };
-struct ArtLit {
+struct ArtLit { RIFT_LAYER;
     float4 clip:SV_Position;float3 p:POSITION;float3 n:NORMAL;
     float2 uv:TEXCOORD0;float4 tangent:TEXCOORD1;float4 tint:COLOR;
 };
-ArtLit SkinVS(ArtVertex v){
+ArtLit SkinVS(ArtVertex v,uint id:SV_InstanceID){
     float4 x=0,y=0,z=0;
     float4 weights=v.weights/max(.001,dot(v.weights,1));
     [unroll]for(int i=0;i<4;i++){
@@ -621,14 +581,14 @@ ArtLit SkinVS(ArtVertex v){
     float3 p=mul(r,v.p)+float3(x.w,y.w,z.w);
     In a=(In)0;a.p=p;
     ArtLit o;
-    o.clip=VS(a).clip;o.p=p;o.uv=v.uv;o.tint=v.tint;
+    o.lens=id;o.clip=VS(a,id).clip;o.p=p;o.uv=v.uv;o.tint=v.tint;
     o.n=mul(r,v.n);o.tangent=float4(mul(r,v.tangent.xyz),v.tangent.w);
     return o;
 }
 float4 SkinPS(ArtLit o):SV_Target{
     float3 p=o.p;
     if(passID==1)clip(p.y-.022);
-    float3 v=normalize(eye-p);
+    float3 v=normalize((o.lens?otherEye.xyz:eye)-p);
     float3 al=coat.Sample(repeatLinear,o.uv).rgb;
     float4 sr=finishMap.Sample(repeatLinear,o.uv);
     float3 n=normalize(o.n);
@@ -722,7 +682,7 @@ float4 SkinPS(ArtLit o):SV_Target{
     if(passID!=4&&role<2)lit=lerp(lit,float3(1.45,.18,.025)+nv*float3(1.1,.85,.084),night);
     lit+=glow+hurt*float3(.68,.083,.016)*(.22+1-nv);
     float3 air=act==0?haze(-v):act==1?float3(.048,.046,.115):float3(.031,.049,.105);
-    return float4(lerp(lit,air,1-exp(-length(eye-p)*(act==1?.019:.0068))),1);
+    return float4(lerp(lit,air,1-exp(-length((o.lens?otherEye.xyz:eye)-p)*(act==1?.019:.0068))),1);
 }
 
 // Original geometry and UVs in indexed, rigid instances. Share the paired
@@ -734,15 +694,15 @@ cbuffer Location : register(b2){
 struct Prop {
     float3 p:POSITION;float3 n:NORMAL;float4 tangent:TANGENT;float2 uv:TEXCOORD0;
 };
-struct StreetLit {
+struct StreetLit { RIFT_LAYER;
     float4 clip:SV_Position;float3 p:POSITION;float3 n:NORMAL;
     float2 uv:TEXCOORD0;float4 tangent:TEXCOORD1;float3 local:TEXCOORD2;
 };
-StreetLit StreetVS(Prop v){
+StreetLit StreetVS(Prop v,uint id:SV_InstanceID){
     float3x3 R=float3x3(axes[0].xyz,axes[1].xyz,axes[2].xyz);
     float3 p=mul(R,v.p)+float3(axes[0].w,axes[1].w,axes[2].w);
     In a=(In)0;a.p=p;
-    StreetLit o;o.local=v.p;o.clip=VS(a).clip;o.p=p;o.uv=v.uv;
+    StreetLit o;o.local=v.p;o.lens=id;o.clip=VS(a,id).clip;o.p=p;o.uv=v.uv;
     // The cargo scans can fit nonuniform cover volumes. Columns of R are
     // scaled orthogonal axes, so dividing by squared length gives inverse transpose.
     float3x3 rows=transpose(R);
@@ -753,8 +713,8 @@ StreetLit StreetVS(Prop v){
 float4 StreetPS(StreetLit o):SV_Target{
     float3 p=o.p;
     if(passID==1)clip(p.y-.022);
-    float3 v=normalize(eye-p);
-    float dist=length(eye-p);
+    float3 v=normalize((o.lens?otherEye.xyz:eye)-p);
+    float dist=length((o.lens?otherEye.xyz:eye)-p);
     float4 texelColor=coat.Sample(repeatLinear,o.uv);
     float3 al=texelColor.rgb;
     float4 sr=finishMap.Sample(repeatLinear,o.uv);
@@ -915,5 +875,6 @@ float4 StreetPS(StreetLit o):SV_Target{
         fog*=.917;
         if(kind==13)fog*=.76;
     }
+    if(act==0&&(effects&8))lit=aerial(lit,-v,dist,.88);
     return float4(max(0,lerp(lit+emit,air,fog))*(1-.865*night),1);
 }

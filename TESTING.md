@@ -1,6 +1,26 @@
-# Black Tide · Reflections · Verification
+# Black Tide · Radiance · Verification
 
-## What ran
+## Radiance checks on the Radeon 780M
+
+The standalone engine check covers cascade snapping, asymmetric stereo, atmospheric scattering, extraction of rectangular emitters and shader caching. The cache test changes a simulated driver identity, edits an included file, switches stereo variants and truncates an entry. It checks that the next load recompiles and the following load hits.
+
+* The campaign passed 116 checks including two automated 75-stop playthroughs.
+* `Riftline.exe --capture --lighting` and the same command with `--low --dx12` each passed 41 checks. These compare fixed poses with and without individual effects. The stereo test renders two asymmetric cameras separately, then with instancing. A synthetic hidden-area mask covers one corner of only the left eye. Both eyes had zero pixels above the tolerance of nine summed RGB code values at 1280 × 720 in both configurations.
+* The first D3D11 lighting test on driver 32.0.32031.5009 compiled all 18 shaders in 4744.83 ms. A repeat read 18 cached shaders in 12.77 ms. All 21 BMP files from the two runs matched byte for byte. The times exclude scene loading and GPU resource creation. See [shader cache behavior](engine/RADIANCE.md#shader-cache).
+* `--capture --scans --dx12` checked 20 scans at 75 stops, 225 skyline cards and rendered 21 frames. `--capture --lighting --low --dual-pass --no-ggx --no-area --no-weather --no-ao --no-atmosphere --one-shadow` also passed.
+* The OpenXR simulator submitted 32 frames per run at 800 × 880 per eye, including firing and the action sequence on stop 28. Six runs passed OpenXR core validation. The last run forced separate eye rendering. These medians cover short runs during probe capture. They include neither a streaming headset nor a 5090.
+
+| Stop | Graphics | Normal median | Low median |
+| --- | --- | --- | --- |
+| 1 · Upper city | D3D11 | 69.5 ms | 34.3 ms |
+| 28 · Market | D3D11 | 104.0 ms | 44.7 ms |
+| 51 · Wreck | D3D11On12 | 51.3 ms | 35.9 ms with `-DualPass` |
+
+To reproduce the stereo runs, use the harness commands below with `-Width 800 -Height 880`, then repeat with `-Low`. Select `-DX12` for stop 51. For cache checks, set `RIFTLINE_SHADER_CACHE` to an empty writable directory and run the same lighting command twice. Compare `Shader cache` lines in the two logs.
+
+## Earlier Reflections build
+
+### What ran
 
 These are Windows x64 checks on the laptop's AMD Radeon 780M. Headset comfort, real controller ergonomics, remote streaming latency and actual NVIDIA frame times still need a human headset test. There is no measured 100 Hz claim.
 

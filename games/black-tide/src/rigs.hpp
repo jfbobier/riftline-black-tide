@@ -141,7 +141,7 @@ struct Set {
         }
         return pal;
     }
-    void draw(ID3D11DeviceContext*c,bool held=false,bool depthOnly=false){
+    void draw(ID3D11DeviceContext*c,bool held=false,bool depthOnly=false,UINT eyes=1){
         c->VSSetShader(vs.Get(),nullptr,0);c->PSSetShader(depthOnly?nullptr:ps.Get(),nullptr,0);
         c->VSSetConstantBuffers(1,1,constants.GetAddressOf());
         c->PSSetConstantBuffers(1,1,constants.GetAddressOf());
@@ -158,7 +158,7 @@ struct Set {
                     if(s.texture<12)for(int k=0;k<2;k++)maps[k]=materials[s.texture][k].Get();
                     c->PSSetShaderResources(9,2,maps);
                 }
-                c->DrawIndexed(s.count,off,0);off+=s.count;
+                c->DrawIndexedInstanced(s.count,eyes,off,0,0);off+=s.count;
             }
         }
     }

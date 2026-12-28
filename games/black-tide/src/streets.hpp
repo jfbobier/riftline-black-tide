@@ -256,7 +256,7 @@ struct City {
             !outside(-view.up-view.back*view.t);
     }
     template<class View>
-    void draw(ID3D11DeviceContext*c,const View&view,bool depth=false){
+    void draw(ID3D11DeviceContext*c,const View&view,bool depth=false,const View* other=nullptr){
         c->VSSetShader(vs.Get(),nullptr,0);c->PSSetShader(depth?nullptr:ps.Get(),nullptr,0);
         c->VSSetConstantBuffers(2,1,cb.GetAddressOf());c->PSSetConstantBuffers(2,1,cb.GetAddressOf());
         c->IASetInputLayout(layout.Get());
@@ -265,7 +265,7 @@ struct City {
             auto &part=parts[int(o.kind)];
             auto [lod,card]=detail[i];
             if(view.pass==3){lod=part.counts[2]?2:0;card=-1;}
-            if(depth?o.farField!=0:!visible(o,part,view))continue;
+            if(depth?o.farField!=0:(!visible(o,part,view)&&(!other||!visible(o,part,*other))))continue;
             if(card>=0)o.farField=2;
             UINT stride=48,off=0;
             c->UpdateSubresource(cb.Get(),0,nullptr,&o,0,0);
@@ -276,10 +276,10 @@ struct City {
                 ID3D11ShaderResourceView* maps[]={card>=0?part.sky.Get():part.material[0].Get(),part.material[1].Get()};
                 c->PSSetShaderResources(9,2,maps);
             }
-            if(card>=0)c->DrawIndexed(6,0,4*card);
+            if(card>=0)c->DrawIndexedInstanced(6,other?2:1,0,4*card,0);
             else{
                 UINT first=(lod>0?part.counts[0]:0)+(lod>1?part.counts[1]:0);
-                c->DrawIndexed(part.counts[lod],first,0);
+                c->DrawIndexedInstanced(part.counts[lod],other?2:1,first,0,0);
             }
         }
     }

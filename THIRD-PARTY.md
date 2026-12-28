@@ -4,6 +4,21 @@ See [CREDITS.md](CREDITS.md) for the source models and animation, original sound
 
 Riftline's game and engine source, HLSL, original geometry, procedural materials, type, audio synthesis and launch scripts are under the [MIT license](LICENSE). The Windows executable was compiled with MSVC and the Windows SDK. The following components have their own terms.
 
+## Radiance
+
+Riftline uses the fitted coefficients from [selfshadow/ltc_code](https://github.com/selfshadow/ltc_code) for rectangular lights. Credit goes to Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt for [Real-Time Polygonal-Light Shading with Linearly Transformed Cosines](https://eheitzresearch.wordpress.com/415-2/), ACM Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
+
+The other six implementations are original Riftline code informed by [Filament](https://github.com/google/filament) for GGX filtering, [MJP’s Shadows](https://github.com/TheRealMJP/Shadows) for stable cascades, [UnrealEngineSkyAtmosphere](https://github.com/sebh/UnrealEngineSkyAtmosphere) for sky scattering, [Wicked Engine](https://github.com/turanszkij/WickedEngine) for rain and particles, [Intel XeGTAO](https://github.com/GameTechDev/XeGTAO) for horizon integration and [StereoKit](https://github.com/StereoKit/StereoKit) for instanced stereo. See the [implementation notes](engine/RADIANCE.md) and [upstream notices](engine/vendor/radiance).
+
+The [LTC license](engine/vendor/radiance/ltc-LICENSE.txt) and paper credit apply to the bundled binary coefficients. Preserve the notice with source and binary distributions. The remaining projects are design references. Their notices are included for attribution.
+
+- [Filament, Apache 2.0](engine/vendor/radiance/filament-LICENSE.txt)
+- [Shadows, MIT](engine/vendor/radiance/MJP-LICENSE.txt)
+- [UnrealEngineSkyAtmosphere, MIT](engine/vendor/radiance/Atmosphere-LICENSE.txt)
+- [Wicked Engine, MIT](engine/vendor/radiance/WickedEngine-LICENSE.txt)
+- [XeGTAO, MIT](engine/vendor/radiance/XeGTAO-LICENSE.txt)
+- [StereoKit, MIT](engine/vendor/radiance/StereoKit-LICENSE.txt)
+
 ## Godot Engine
 
 Copyright (c) 2014-present Godot Engine contributors. Copyright (c) 2007-2014 Juan Linietsky, Ariel Manzur. See the [Godot MIT notice](engine/Godot-LICENSE.txt) and [source references and adaptations](engine/GODOT.md).

@@ -33,7 +33,7 @@ struct Drone {
     bool enemy()const{return kind<=Android || kind==Rig;}
 };
 struct Bolt {V pos,velocity;int dmg;};
-struct Spark {V pos,velocity;float life;bool hot;};
+struct Spark {V pos,velocity;float life;bool hot;float age=0;};
 struct Beam {V start,end;float life;int weapon;};
 enum Weapon { Warden, Machine, Prism };
 inline string weaponName(int w){return w==Warden?"WARDEN":w==Machine?"MACHINE GUN":"PRISM LASER";}
@@ -888,6 +888,8 @@ struct Game:Record {
             if(guideClock<=0&&drill<0)guide();
         }
         for(auto &s:sparks){
+            // Hot particles keep their birth state. WeatherCS evaluates their trajectories.
+            if(s.hot){s.age+=world;s.life=max(0.f,s.life-world);continue;}
             s.velocity.y-=world*(lowG()?1.3f:9.8f);s.pos+=s.velocity*world;s.life=max(0.f,s.life-world);
             float y=plan.ground(s.pos)+.018f;
             if(s.pos.y<y){s.pos.y=y;s.velocity.y=fabsf(s.velocity.y)*.48f;}

@@ -1,6 +1,6 @@
-# Riftline Black Tide · Reflections
+# Riftline Black Tide · Radiance
 
-**[Download v0.4.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections-Windows-x64.zip)** · [v0.4.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.4.0) · [Interactive comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
+**[Download v0.5.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance-Windows-x64.zip)** · [v0.5.0 release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.5.0) · [Interactive comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.5.0/Black-Tide-Radiance.html) · [Adaptive music preview](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.3.0/Black-Tide-Adaptive-Score.mp4)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -16,6 +16,22 @@ The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
+## Radiance v0.5.0
+
+Black Tide now draws rectangular shop lights from the fixtures in each level. Watch for long highlights on the Warden and colored reflections on the mercenaries’ armor. Rain hits the top of bridges and stalls. The upper city gains a scattering sky and softer distance haze, while sparks in the wreck follow its lower gravity.
+
+![Kite Market in the Radiance build](docs/radiance.jpg)
+
+The laptop launcher keeps the new lighting at reduced settings. It uses two shadow layers, smaller probes and fewer horizon samples. On capable GPUs, OpenXR uses instanced stereo for the main scene, reflections and particles. Each eye retains a separate projection, visibility mask and post-processing pass. `--dual-pass` forces separate scene draws.
+
+The first launch compiles shaders into `%LOCALAPPDATA%\Riftline\Shaders`. Later launches check the active graphics driver and shader dependencies and rebuild stale entries automatically. Check `Riftline.log` for shader cache hits and compilation time.
+
+### Rendering credits
+
+Riftline uses the fitted coefficients from [selfshadow/ltc_code](https://github.com/selfshadow/ltc_code) for rectangular lights. Credit goes to Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt for [Real-Time Polygonal-Light Shading with Linearly Transformed Cosines](https://eheitzresearch.wordpress.com/415-2/), ACM Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
+
+The other six implementations are original Riftline code informed by [Filament](https://github.com/google/filament) for GGX filtering, [MJP’s Shadows](https://github.com/TheRealMJP/Shadows) for stable cascades, [UnrealEngineSkyAtmosphere](https://github.com/sebh/UnrealEngineSkyAtmosphere) for sky scattering, [Wicked Engine](https://github.com/turanszkij/WickedEngine) for rain and particles, [Intel XeGTAO](https://github.com/GameTechDev/XeGTAO) for horizon integration and [StereoKit](https://github.com/StereoKit/StereoKit) for instanced stereo. See the [implementation notes](engine/RADIANCE.md) and [upstream notices](engine/vendor/radiance).
+
 ## Lighting and combat in Reflections
 
 ![A mercenary and Finch’s Warden in Kite Market](docs/reflections.jpg)
@@ -24,7 +40,7 @@ Start **Visit Kite Market** and turn the Warden under the shop signs. Watch the 
 
 Six reflection probes capture the static scenery along each route. They fill over the first 36 frames of live play. A 3D light grid combines the brightest local emitters, bolt trails and impact flashes. The detailed preset blends neighbouring probes and checks the light path through the voxel field. Laptop mode uses smaller probes and four lights per cell. Both modes filter fine material highlights and use the headset's hidden-area mesh when its OpenXR runtime supplies one.
 
-Download the [comparison gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections.html) and open it locally to compare the new lighting, recoil and decals. For repeatable close-ups and feature comparisons, run `Riftline.exe --capture --lighting` from a separate capture folder.
+Download the [earlier Reflections gallery](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.4.0/Black-Tide-Reflections.html) and open it locally to compare the lighting, recoil and decals introduced in v0.4.0. For repeatable close-ups and feature comparisons, run `Riftline.exe --capture --lighting` from a separate capture folder.
 
 ## Godot credits
 
@@ -130,7 +146,7 @@ For Vision Pro, establish your existing PCVR connection first. Select its audio 
 | Play OpenXR - Comfort.cmd | Reduced dash distance, no jetpack lifts or airborne transfers |
 | Play OpenXR - Native.cmd | 100% of the runtime's recommended dimensions, full effects |
 | Play OpenXR - Balanced.cmd | 82% per dimension, full effects |
-| Play OpenXR - Performance.cmd | 66% per dimension, simpler shadows and wet surfaces, no screen-space ambient occlusion or edge filter |
+| Play OpenXR - Performance.cmd | 66% per dimension, simpler shadows and wet surfaces, reduced horizon sampling or edge filter |
 | Play OpenXR - DX12.cmd | Experimental Direct3D 12 OpenXR session with D3D11On12 rendering |
 | Play Desktop - DX12.cmd | Experimental Direct3D 12 desktop swapchain |
 | Play Desktop.cmd | Mouse and keyboard, up to 1600 × 900 |
@@ -329,7 +345,7 @@ The renderer prepares the next section's mesh and light field on a worker thread
 
 The two eyes share the same scene, world light grid and light-space shadow maps. At each checkpoint, the game estimates static emitter area and solid coverage in a 52 × 32 × 224 volume. Sixteen propagation steps spread colored energy through adjacent 40 cm cells. Imported fixtures use approximate lighting and occlusion volumes. Nearby surfaces, the cast and the mist sample this grid. This diffuse approximation cannot resolve objects smaller than a cell. At 80 cm spacing, 14 sky rays estimate the dominant incoming direction and visibility. At full quality a seven-sample visibility ray through the blocker field attenuates nearby moving lights. Both eyes use the same volume. This is voxel ray marching. The sun and spotlights still use depth maps.
 
-At full quality, a 3072² sun depth map and a blocker search control the width of the shadow penumbra. Two 1024² depth maps follow the active pair of market floodlights and are refreshed every frame to capture moving bodies. Fog integrates shadow visibility to the nearest surface. Each eye has a half-resolution planar reflection, rain ripples and a roughness-dependent filter. Screen-space ambient occlusion and HDR bloom finish the image. The Performance and Laptop presets use a 1536² sun map, a smaller fixed filter and simplified reflections. They skip the two additional shadow maps and screen-space occlusion.
+At full quality, three 1792² shadow maps follow the player with texel-snapped centres. A blocker search controls penumbra width. Two additional 1024² depth maps follow the active market floodlights. Each eye has a half-resolution planar reflection, rain ripples and a roughness-dependent filter. Depth-weighted horizon occlusion and HDR bloom finish the image. The Performance and Laptop presets use two 1024² sun maps, a smaller filter, reduced horizon sampling and simplified reflections. They skip the two market shadow maps.
 
 The light grid can leak around thin walls. Projected shadows and screen-space effects can lose fine details or shimmer at grazing angles. The sky and distant neon windows are artistic approximations. The visual style mixes scanned surfaces with stylized assets and bright combat cues.
 

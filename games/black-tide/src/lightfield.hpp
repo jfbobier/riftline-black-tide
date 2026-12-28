@@ -54,6 +54,14 @@ struct LightField:rift::Irradiance {
             t.rgb=t.rgb/(1+.137f*length(t.rgb));
             t.density=sat(t.density*.65f);
         }
-        return integrate(std::move(src),albedo);
+        auto result=integrate(std::move(src),albedo);
+        auto lamps=rift::panels(world,Lamp,256);
+        std::erase_if(lamps,[](const auto& lamp){
+            V p=lamp.p;
+            return fabsf(p.x)>10||p.y>10||p.z>10||p.z< -76;
+        });
+        if(lamps.size()>40)lamps.resize(40);
+        result.lamps.insert(result.lamps.begin(),lamps.begin(),lamps.end());
+        return result;
     }
 };

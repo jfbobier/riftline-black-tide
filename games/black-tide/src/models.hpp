@@ -187,10 +187,8 @@ void actors(Mesh &m,const Game &g){
     if(g.job()==story::Convoy&&g.fighting()&&g.onSite&&!g.secured)
         cast::car(m,Frame{g.escort}.rotateY(g.plan.side*pi*.5f),M(0xe6aa34,Alloy),true);
     m.f={};
-    for(auto &s:g.sparks){
-        float w=s.hot?.011f:.038f;
-        m.beam(s.pos,s.pos-s.velocity*.031f,w,w,s.hot?M(0xffaa47,Lamp,s.life*19):carbon);
-    }
+    for(auto &s:g.sparks)if(!s.hot)
+        m.beam(s.pos,s.pos-s.velocity*.031f,.038f,.038f,carbon);
     for(auto &b:g.bolts){
         m.tube(b.pos-b.velocity*.075f,b.pos,.044f,fire,6,.095f);
         m.tube(b.pos,b.pos+b.velocity*.019f,.08f,hot,6,.034f);
@@ -198,14 +196,6 @@ void actors(Mesh &m,const Game &g){
     for(auto &b:g.beams){
         V start=b.weapon==Prism?g.player.gun.pt({0,.027f,-.395f}):b.start;
         m.tube(start,b.end,b.weapon==Prism?.022f:.008f,M(b.weapon==Prism?0xff39ae:b.weapon==Warden?0xffbc68:0x71dcff,Lamp,260*b.life),6);
-    }
-    // Slanting rain, deterministic per drop so both eyes see the same streaks.
-    Rng rand{5};
-    for(int i=0;i<(g.act()==2?0:g.act()==1?870:440);i++){
-        float x=rand.range(-8,8),z=rand.range(-14,7)+floorf(g.player.head.p.z/7)*7,v=rand.range(5,9);
-        float y=8-fmodf(rand.range(0,8)+g.time*v,8.f);
-        V p={x+y*.13f,y,z};if(g.plan.covered(p)||y<g.plan.ground(p))continue;V h={.012f,.094f,0};
-        m.quad(p,p+X*.004f,p+X*.003f+h,p+h,Z,M(0x98acb7,Flat,.49f));
     }
 }
 void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
