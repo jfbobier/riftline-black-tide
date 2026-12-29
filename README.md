@@ -1,14 +1,16 @@
-# Riftline Black Tide
+# ![Black Tide](games/black-tide/brand/black-tide-banner.jpg)
 
-**[Download Black Tide City Life v0.9.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.9.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-SHA256.txt)
+<p align="center">
+  <a href="https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Windows-x64.zip"><strong>Download Spatial Audio v0.10.0 for Windows x64</strong></a> ·
+  <a href="https://youtu.be/u6DBoWiZygs">Watch gameplay</a> ·
+  <a href="#play">Play</a> ·
+  <a href="#controls">Controls</a> ·
+  <a href="#build-and-modify">Build</a> ·
+  <a href="games/black-tide/brand/README.md">Brand kit</a> ·
+  <a href="CREDITS.md">Credits</a>
+</p>
 
-[Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
-
-[Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Agent level tools](games/black-tide/README.md) · [Controls](#controls) · [Build](#build-and-modify) · [Checks](TESTING.md) · [Credits](CREDITS.md)
-
-**A solo bounty hunt for Windows x64, OpenXR and desktop.** You are Finch. Iron Civic is offering 80,000 credits for Elias Voss, the man who flooded Pier Nine. Find the pilot who carried him out. Watch what happens to the empty buildings.
-
-[![Watch Black Tide gameplay on YouTube · Upper city, Kite Market and the wreck](docs/campaign.jpg)](https://youtu.be/u6DBoWiZygs)
+**A solo bounty hunt for native OpenXR and desktop.** You are Finch. Iron Civic is offering 80,000 credits for Elias Voss, the man who flooded Pier Nine. Hunt him from the upper city through the neon stalls of Kite Market and into an orbital wreck.
 
 Shoot into the wall behind a patrol, step sideways and recall the rounds through their backs. Catch a bolt with your other hand and send it back through a window. Bring a lieutenant in alive for triple the pay.
 
@@ -16,11 +18,27 @@ The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
+[Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.10.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-SHA256.txt)
+
+[Agent quickstart](engine/Agent/Start.md) · [Game integration](games/black-tide/Agent/README.md) · [Level authoring](games/black-tide/README.md) · [Engine architecture](engine/README.md) · [OpenXR harness](engine/harness/README.md) · [Checks](TESTING.md) · [Windows icon](games/black-tide/brand/black-tide.ico)
+
+[![Watch Black Tide gameplay on YouTube · Upper city, Kite Market and the wreck](docs/campaign.jpg)](https://youtu.be/u6DBoWiZygs)
+
+[Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
+
+## Spatial audio in v0.10.0
+
+The Windows build includes [Riftline SDK 1.4.0](engine/SDK.md#spatial-audio), 24 English market lines and the new Black Tide artwork. [Listen to the 27-second headphone demo](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Spatial-Audio.ogg), [watch the in-engine video](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Spatial-Audio.mp4) or [download the brand kit](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Black-Tide-v0.10.0-Brand-Kit.zip).
+
+Start **Visit Kite Market - OpenXR.cmd** with stereo headphones. Stop beside a counter and turn your head as a seller and a customer talk. They will interrupt a sale to warn one another and speak again when the shutter opens. Listen for the pitch of a car changing as it crosses the street overhead. Try firing the Warden outside, under a bridge and inside a room. Nearby walls produce early echoes and enclosed spaces keep a longer tail. Harrow Foundry rings longer. Calder Station has no airborne reflections.
+
+See [listening tests and the offline demo](games/black-tide/Agent/Activity.md#spatial-audio) and [voice credits](CREDITS.md#market-dialogue). If another device is already applying headphone virtualization, use `--speakers` to hear equal-power stereo with room effects.
+
 ## City Life in v0.9.0
 
 [Download the 20-second in-engine demo](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-City-Life.mp4) or start **Visit Kite Market - OpenXR.cmd** or **Visit Kite Market - Desktop.cmd**. Look for two trading counters in the lower city. Sellers pass packages to customers, react to visible threats and nearby gunfire, close up and return after the lane falls quiet. These civilians are outside the target roster. On the upper streets, listen for air traffic, watch gusts push the rain and follow the maintenance machines. The station has its own repair crews and moving rock fragments beyond the hull.
 
-See [the activity guide](games/black-tide/Agent/Activity.md) for the scene checks, [SDK 1.3.0](engine/SDK.md#background-activity) for the shared routines and [credits](CREDITS.md#market-residents) for the models. Pass `--no-activity` to disable the background cast, service robots, traffic and meteor passes.
+See [the activity guide](games/black-tide/Agent/Activity.md) for the scene checks, [SDK 1.4.0](engine/SDK.md#background-activity) for the shared routines and [credits](CREDITS.md#market-residents) for the models. Pass `--no-activity` to disable the background cast, service robots, traffic and meteor passes.
 
 ## Lighting and physics in v0.8.0
 
@@ -49,7 +67,7 @@ Read the [controls, SDK entry points and test commands](games/black-tide/Agent/F
 
 Black Tide builds on [Riftline SDK](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
 
-[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Riftline-Engine-SDK-1.3.0.zip)
+[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.10.0/Riftline-Engine-SDK-1.4.0.zip)
 
 ### Optional DLSS Quality preview
 
@@ -342,12 +360,15 @@ The following commands run from the extracted folder in PowerShell. Selecting a 
 .\Riftline.exe --desktop --stop=75
 ```
 
-Briefings appear at mission starts. Pause to review the current objective or clue. The default mix includes positional effects, English callouts and captions, a reactive score and ambience. Listen for flankers, a sniper taking aim, or the last mercenary calling for backup. The crew can react when you take their rifle, disappear above them, catch a shot or recall rounds. Speech plays one line at a time. The 59 short clips are synthesized in advance and stored as Ogg Vorbis. No model, network connection or FFmpeg process runs while you play.
+Briefings appear at mission starts. Pause to review the current objective or clue. The default mix includes positional effects, English callouts and captions, a reactive score and ambience. Listen for flankers, a sniper taking aim, or the last mercenary calling for backup. The crew can react when you take their rifle, disappear above them, catch a shot or recall rounds. Combat speech plays one line at a time. The 59 combat clips and 24 market lines are synthesized in advance and stored as Ogg Vorbis. No model, network connection or FFmpeg process runs while you play.
 
 | Option | Effect |
 |---|---|
 | `--range` | Six no-save training exercises |
-| `--no-barks` | Disable combat lines and their captions |
+| `--no-barks` | Disable combat lines, their captions and market speech |
+| `--no-market-voices` | Silence stall conversations and warnings while keeping combat voices |
+| `--no-echo` | Disable room reflections and decay |
+| `--speakers` | Pan world sounds in stereo without headphone filters |
 | `--no-music` | Mute the musical and ambient beds |
 | `--procedural-music` | Use the original synthesized music and ambience |
 | `--radio` | Use an installed Windows speech voice for additional briefing narration |

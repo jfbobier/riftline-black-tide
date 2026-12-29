@@ -3,6 +3,7 @@
 #include "render.hpp"
 #include "vr.hpp"
 #include "audio.hpp"
+#include "acoustic_test.hpp"
 #include "music_test.hpp"
 #include "replay.hpp"
 #include "systems_test.hpp"
@@ -59,14 +60,20 @@ static void pump(){
     }
 }
 static void openWindow(int w,int h,bool visible=true){
-    WNDCLASSW wc{};wc.lpfnWndProc=wndproc;wc.hInstance=GetModuleHandleW(nullptr);
+    WNDCLASSEXW wc{};wc.cbSize=sizeof(wc);wc.lpfnWndProc=wndproc;wc.hInstance=GetModuleHandleW(nullptr);
+    auto appIcon=[&](int x,int y){
+        return static_cast<HICON>(LoadImageW(wc.hInstance,MAKEINTRESOURCEW(101),IMAGE_ICON,
+            GetSystemMetrics(x),GetSystemMetrics(y),LR_SHARED));
+    };
+    wc.hIcon=appIcon(SM_CXICON,SM_CYICON);
+    wc.hIconSm=appIcon(SM_CXSMICON,SM_CYSMICON);
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"RiftlineNative";
     wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
-    RegisterClassW(&wc);
+    RegisterClassExW(&wc);
     RECT bounds{0,0,w,h}; DWORD style=WS_CAPTION|WS_SYSMENU|WS_MINIMIZEBOX;
     AdjustWindowRect(&bounds,style,FALSE);
-    window=CreateWindowW(wc.lpszClassName,vrActive?L"RIFTLINE   /   OPENXR    -    SPACE recenter    P pause    ESC exit":
-        L"RIFTLINE   /   BLACK TIDE     -     WASD move     LMB fire     RMB shield     E take   Q swap     P pause     ESC exit",
+    window=CreateWindowW(wc.lpszClassName,vrActive?L"BLACK TIDE   /   OPENXR    -    SPACE recenter    P pause    ESC exit":
+        L"BLACK TIDE   /   RIFTLINE     -     WASD move     LMB fire     RMB shield     E take   Q swap     P pause     ESC exit",
         style,CW_USEDEFAULT,CW_USEDEFAULT,bounds.right-bounds.left,bounds.bottom-bounds.top,
         nullptr,nullptr,wc.hInstance,nullptr);
     if(!window)throw std::runtime_error("Window creation failed.");
@@ -362,10 +369,15 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     std::shared_ptr<const Contract> project;
     for(auto &arg:args)if(arg.starts_with(L"--contract="))project=Contract::read(arg.substr(11));
     if(has(L"--inspect"))return analyze(out,project,has(L"--playtest"));
+    if(has(L"--audio-preview")){
+        auto sceneAudio=std::make_unique<Sound>();
+        acousticChecks(*sceneAudio,true,has(L"--speakers"));return 0;
+    }
     if(has(L"--score-preview")){soundtrack::checks(true);return 0;}
     if(has(L"--self-test")){
         systemsTest();soundtrack::checks(false);
         Sound sample;sample.score();
+        acousticChecks(sample,false);
         for(int j=0;j<lineCount;j++){
             auto &clip=sample.bank[Sound::speech+j];
             if(clip.size()<Sound::rate/4||!std::any_of(clip.begin(),clip.end(),[](int x){return abs(x)>800;}))
@@ -471,13 +483,17 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
             auto& fx=*soundBank;
             for(int i=0;i<Sound::count;i++)fx.synth(i);
             fx.atmospheres();
-            vector<float> mixdown(20*Sound::rate*2);
+            fx.loadMarket();fx.engines();
+            if(!has(L"--speakers"))fx.field.load(root/"assets"/"audio"/"spatial.ir",0);
+            auto acousticMixer=std::make_unique<acoustics::Mixer>(fx.field.ir);
+            vector<int16_t> mixdown(20*Sound::rate*2);
             for(int n=0;n<frames;n++){
                 int first=n*Sound::rate/fps,last=(n+1)*Sound::rate/fps;
                 int cut=n<4*fps?0:n<7*fps?1:n<10*fps?2:n<16*fps?3:4;
                 if(n==0)setup(0);
                 if(n==4*fps)setup(25);
-                if(n==7*fps)a.time=0;
+                a.tuning.marketVoices=cut==3&&settings.effective.marketVoices;
+                if(n==7*fps){a.time=0;++a.audioEpoch;}
                 if(n==10*fps)setup(25);
                 if(n==16*fps){a.project=Contract::read(root/"contracts"/"tidal-lock.rift");setup(50);}
                 if(n==14*fps){
@@ -500,27 +516,19 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
                 case 3:view(file,{1.55f+.083f*(t-10),1.51f,-1.74f},{4.62f,1.26f,-2.17f});break;
                 default:view(file,{0,1.65f,-.3f*(t-16)},{0,5.27f,-12});break;
                 }
+                fx.renderBlock(a,*acousticMixer,std::span<int16_t>(mixdown).subspan(2*first,2*(last-first)),1.f/fps);
                 for(int k=first;k<last;k++){
-                    float pos=k/float(Sound::rate);
-                    float fade=sat(min(pos,20-pos)*2);
-                    float value=fx.bank[Sound::count+a.act()][k]*.68f*fade;
-                    mixdown[2*k]+=value;mixdown[2*k+1]+=value;
-                }
-                for(auto event:a.sounds){
-                    auto& pcm=fx.bank[int(event.id)];
-                    for(int k=0;k<int(pcm.size())&&first+k<20*Sound::rate;k++){
-                        float value=pcm[k]*event.gain;
-                        mixdown[2*(first+k)]+=value*sqrtf(.5f-.5f*event.pan);
-                        mixdown[2*(first+k)+1]+=value*sqrtf(.5f+.5f*event.pan);
+                    float pos=k/float(Sound::rate),fade=sat(min(pos,20-pos)*3);
+                    float value=fx.bank[Sound::count+a.act()][k]*.63f;
+                    for(int ear=0;ear<2;ear++){
+                        auto& sample=mixdown[2*k+ear];
+                        sample=int16_t(clamp((sample+value)*fade,-32766.f,32766.f));
                     }
                 }
                 a.sounds.clear();
             }
             std::ofstream audioFile(out/"Life.s16le",std::ios::binary);
-            for(float sample:mixdown){
-                int16_t v=int16_t(clamp(sample*1.45f,-32767.f,32767.f));
-                audioFile.write((const char*)&v,2);
-            }
+            audioFile.write(reinterpret_cast<const char*>(mixdown.data()),mixdown.size()*sizeof(int16_t));
             return 0;
         }
         setup(25);
@@ -602,7 +610,9 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     blacktide::Refresh edits;
     edits.bind(launch,has(L"--watch"),has(L"--watch-assets"));
     Sound audio;audio.musicOn=settings.effective.music;audio.procedural=has(L"--procedural-music");
-    audio.headphones=!has(L"--speakers");if(!batch&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
+    bool audioTest=test&&has(L"--test-audio");
+    audio.headphones=!has(L"--speakers");
+    if((!batch||audioTest)&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
     Game game;game.tuning=settings.effective;
     int slot=1,beginAt=0;
     for(auto &arg:args){
@@ -716,6 +726,11 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     }
     if(game.telemetry)game.report();
     if(test){
+        if(audioTest){
+            unsigned mixed=audio.world?audio.world->audibleBlocks():0;
+            trace<<"XAudio2 audible spatial blocks "<<mixed<<", merchant lines "<<audio.listener.sentences<<std::endl;
+            if(!mixed)throw std::runtime_error("No world audio in OpenXR test");
+        }
         trace<<"Transport views "<<r.transport.dispatches<<" inline DXR "<<r.transport.accelerated
              <<" lights "<<r.clustered.grid.lights.size()<<" of "<<r.candidates.size()<<std::endl;
         trace<<"Submitted "<<vr->frames<<" stereo frames, tracked "<<vr->sawController
@@ -762,7 +777,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     }
 #endif
     bool automation=false;
-    for(auto &s:args)if(s==L"--xr-test"||s==L"--score-preview"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
+    for(auto &s:args)if(s==L"--xr-test"||s==L"--score-preview"||s==L"--audio-preview"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
     trace.open((automation?fs::current_path():executableDir)/"Riftline.log");
     int code=1;
     try{code=run(args,*launch);}

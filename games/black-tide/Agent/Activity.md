@@ -9,11 +9,23 @@ The data lives in [life.hpp](../src/life.hpp). Each simulation step advances wit
 
 ## Record a demonstration
 
-Run from an empty working directory with the game executable on its absolute path. Add `--life-clip` to `--capture --life --dx12 --low` for a 20-second scripted camera pass. It writes 480 uncompressed 1280 × 720 frames (about 1.8 GB) and a stereo 44.1 kHz signed 16-bit audio track. The cameras visit traffic, cleaning, welding, a transaction interrupted by a deliberately placed mercenary, and the station. The audio uses the game's procedural bed and events with stereo panning. For a 24 fps MP4 with FFmpeg, run
+Run from an empty working directory with the game executable on its absolute path. Add `--life-clip` to `--capture --life --dx12 --low` for a 20-second scripted camera pass. It writes 480 uncompressed 1280 × 720 frames (about 1.8 GB) and a stereo 44.1 kHz signed 16-bit audio track. The cameras visit traffic, cleaning, welding, a transaction interrupted by a deliberately placed mercenary, and the station. The audio uses the game's procedural bed and spatial mixer. The dialogue is enabled for the trade and evacuation shot. For a 24 fps MP4 with FFmpeg, run
 
 ```powershell
 ffmpeg -framerate 24 -i Life%04d.bmp -f s16le -ar 44100 -ac 2 -i Life.s16le -c:v libx264 -crf 16 -pix_fmt yuv420p -c:a aac -movflags +faststart Life.mp4
 ```
+
+## Spatial audio
+
+[Soundscape](../src/soundscape.hpp) maps the listener, moving cars, trading partners, tools and weapon events into [Riftline scenes](../../../engine/SDK.md#spatial-audio). The audio worker consumes immutable mono clips. Civilian dialogue yields to combat callouts. Conversation timing and voice choice use no combat randomness. The ambient dialogue is in English and has no subtitles.
+
+Run `Riftline.exe --audio-preview` in a scratch directory to render a 27-second stereo comparison without an audio device or GPU. Use headphones with any additional spatial processing off. The vehicle crosses overhead at 0–4 s, market trading and evacuation run at 4–18 s, and the same two shots repeat on an open street at 18 s, indoors at 21 s and in the foundry at 24 s. Add `--speakers` for a stereo panning comparison.
+
+```powershell
+ffmpeg -f s16le -ar 44100 -ac 2 -i Acoustics.s16le -c:a libvorbis -q:a 7 Acoustics.ogg
+```
+
+`--self-test` runs the shorter device-free checks. They compare left and right power during a pass, stall dialogue, alarms, gunshot decay, vacuum and muting. To rebuild the market bank, use the environment and model documented for [the combat recordings](../../../CREDITS.md#english-combat-voices). Run `python games/black-tide/tools/BakeMarket.py en_US-libritts-high.onnx`. The small Vorbis files ship with the game.
 
 ## Rebuild the resident pack
 

@@ -2,6 +2,8 @@
 #pragma once
 #include "game.hpp"
 #include "spatial.hpp"
+#include "acoustic_stream.hpp"
+namespace acoustics=rift::sdk::acoustics;
 #include <xaudio2.h>
 #include <sapi.h>
 #define STB_VORBIS_NO_STDIO
@@ -32,8 +34,7 @@ struct Sound {
     std::unique_ptr<soundtrack::Stream> stream;
     int song=-1;
     rift::Binaural field;
-    IXAudio2SourceVoice* directional[12]{};
-    size_t directionIndex=0;
+#include "soundscape.hpp"
     int spoken=0;
     float excitement=0;
     int current=-1,said=-1;
@@ -59,9 +60,6 @@ struct Sound {
             auto pop=[&](float at){return t<at?0.f:expf(-(t-at)*75);};
             float val=0;
             switch(Cue(k)){
-            case Cue::Flyby:
-                val=(tone(123,-41)*.094f+tone(388,-147)*.021f+.63f*bass+.186f*noise)
-                   *expf(-9.2f*(t-.54f)*(t-.54f))*sat(t*12);break;
             case Cue::Servo:
                 val=(.077f*tone(515,346)+noise*.18f)*sat(t*23)*tail(6)
                    +(.038f*tone(1282)+white*.093f)*(pop(.14f)+pop(.28f));break;
@@ -209,11 +207,13 @@ struct Sound {
         for(int k=0;k<count;k++)synth(k);
         atmospheres();
         for(auto &v:voices)engine->CreateSourceVoice(&v,&fmt);
-        if(output.InputChannels>=2&&headphones&&field.load(root/"assets"/"audio"/"spatial.ir",count)){
-            WAVEFORMATEX stereoFmt{WAVE_FORMAT_PCM,2,rate,rate*4,4,16,0};
-            for(auto& v:directional)engine->CreateSourceVoice(&v,&stereoFmt);
+        loadMarket();engines();
+        if(output.InputChannels>=2&&headphones&&field.load(root/"assets"/"audio"/"spatial.ir",0))
             trace<<"Steam Audio impulse responses "<<field.ir.size()<<" directions"<<std::endl;
-        }
+        world=std::make_unique<rift::audio::Stream>(field.ir);
+        if(!world->init(engine.Get())){
+            trace<<"Spatial stream unavailable, using panned clips"<<std::endl;world.reset();
+        }else trace<<"Acoustic stream "<<(field.ir.empty()?"stereo":"headphones")<<" 44100 Hz"<<std::endl;
         engine->CreateSourceVoice(&wind,&fmt);
         engine->CreateSourceVoice(&rhythm,&fmt);
         engine->CreateSourceVoice(&heartBeat,&fmt);
@@ -248,12 +248,16 @@ struct Sound {
             if(heartBeat)heartBeat->SetVolume(0);
             play(rhythm,beat,true);play(heartBeat,heart,true);
         }
+        if(world&&!world->submit(snapshot(g,paused,dt))){
+            trace<<"Spatial stream stopped, using panned clips"<<std::endl;world.reset();
+        }
         auto &k=g.kit;bool slow=k.slow>0;
         float duck=k.caption>0?.55f:1.f;
         float wanted=k.combat>0?.48f+min(4,k.style.chain)*.063f:0;
         excitement=std::lerp(excitement,wanted,wanted>excitement?.043f:.014f);
         if(stream){
             auto target=director.update(g,dt,paused,radio.Get()!=nullptr);
+            if(listener.speaker>=0)target.level*=.59f;
             if(target.song!=song&&target.song>=0){
                 song=target.song;
                 g.musicTitle=song==8?"THE FURY":story::caps(soundtrack::names[song]);
@@ -277,18 +281,7 @@ struct Sound {
             radio->Speak(phrase.c_str(),SPF_ASYNC|SPF_PURGEBEFORESPEAK|SPF_IS_NOT_XML,nullptr);
         }
         for(auto e:g.sounds){
-            if(e.positioned&&directional[0]){
-                auto* v=directional[directionIndex++%12];int code=int(e.id);
-                if(v){
-                    const auto& stereoClip=field.render(code,rift::Binaural::sector(e.at-g.player.head.p,g.player.head),bank[code]);
-                    if(stereoClip.empty())continue;
-                    XAUDIO2_BUFFER b{};b.AudioBytes=UINT32(stereoClip.size()*2);b.Flags=XAUDIO2_END_OF_STREAM;
-                    b.pAudioData=reinterpret_cast<const BYTE*>(stereoClip.data());
-                    v->Stop();v->FlushSourceBuffers();v->SetVolume(e.gain*(k.caption?.52f:.81f));
-                    v->SetFrequencyRatio(slow?.56f:1.f);v->SubmitSourceBuffer(&b);v->Start();
-                    continue;
-                }
-            }
+            if(e.positioned&&world)continue;
             auto*voice=voices[index++%20];
             if(!voice)continue;
             if(stereo){
@@ -302,7 +295,7 @@ struct Sound {
     }
     ~Sound(){
         stream.reset();
-        for(auto v:directional)if(v)v->DestroyVoice();
+        world.reset();
         for(auto v:voices)if(v)v->DestroyVoice();
         for(auto v:{wind,rhythm,heartBeat,talk})if(v)v->DestroyVoice();
         if(master)master->DestroyVoice();

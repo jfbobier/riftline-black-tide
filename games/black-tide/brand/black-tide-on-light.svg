@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="457" height="267" viewBox="0 0 457 267" role="img" aria-label="Black Tide">
+  <title>Black Tide</title>
+  <g fill="#07151A" fill-rule="evenodd">
+    <path transform="translate(0 0)" d="M0 0H69L83 14V51L73 60L85 70V115L72 128H0Z M29 24V49H53V24Z M29 74V104H55V74Z"/>
+    <path transform="translate(94 0)" d="M0 0H30V101H70V128H0Z"/>
+    <path transform="translate(173 0)" d="M0 128L22 0H72L93 128H62L59 104H33L30 128Z M36 80H56L47 19Z"/>
+    <path transform="translate(275 0)" d="M15 0H84V42H54V26H30V102H54V84H84V113L69 128H0V15Z"/>
+    <path transform="translate(368 0)" d="M0 0H30V47L54 0H88L57 60L89 128H54L34 82L30 90V128H0Z"/>
+    <g transform="translate(0 139) scale(1.04531 1)">
+    <path transform="translate(0 0)" d="M0 0H86V27H58V128H28V27H0Z"/>
+    <path transform="translate(96 0)" d="M0 0H33V128H0Z"/>
+    <path transform="translate(139 0)" d="M0 0H68L86 18V111L69 128H0Z M30 26V102H56V26Z"/>
+    <path transform="translate(235 0)" d="M0 0H74V26H30V49H68V74H30V102H74V128H0Z"/>
+    </g>
+  </g>
+  <g transform="translate(333 139)">
+  <path fill="#FF3928" d="M4 64A60 60 0 0 1 123.7 58Q109 47 92 46C59 43 43 75 4 64Z"/>
+  <path fill="#FF3928" d="M4.9 74C46 87 63 50 94 55Q113 57 123.7 70A60 60 0 0 1 119 88C82 57 53 110 12 94Q7 86 4.9 74Z"/>
+  <path fill="#FF3928" d="M20 105C55 115 85 73 114 98A60 60 0 0 1 20 105Z"/>
+  </g>
+</svg>

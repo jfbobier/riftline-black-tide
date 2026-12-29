@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-add_executable(Riftline WIN32 src/main.cpp)
+add_executable(Riftline WIN32 src/main.cpp brand/black-tide.rc)
+target_include_directories(Riftline PRIVATE brand)
 target_link_libraries(Riftline PRIVATE Riftline::SDK Riftline::Engine)
 option(RIFT_DX12 "Build the native Direct3D 12 renderer" ON)
 if(RIFT_DX12)

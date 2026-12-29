@@ -154,6 +154,10 @@ The [source manifest](games/black-tide/assets/music/sources.json) records each a
 
 The selected Ogg files came from the [GeorgeQLe asset mirror](https://github.com/GeorgeQLe/assets-sfx-combat) and are included in [games/black-tide/assets/audio/source](games/black-tide/assets/audio/source). The game decodes the original Vorbis files on launch and resamples up to five seconds of each into a mono 44.1 kHz mixing bank. [The mixer](games/black-tide/src/audio.hpp) changes pitch and levels, combines effects with synthesized transients, and layers the loops with three musical patterns. The optional radio reader uses an installed Windows speech voice.
 
+## Market dialogue
+
+[BakeMarket.py](games/black-tide/tools/BakeMarket.py) contains the original English lines and produces 24 mono Vorbis clips with Piper 1.3.0 and the [en_US-libritts-high voice model](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/libritts/high). The speakers use IDs 12, 8 and 16. The baker trims silence, adjusts pacing and dynamics, and leaves directional filtering and room reflections to the game. The [LibriTTS dataset credits, license, model hashes and production dependencies](#english-combat-voices) below also apply to this bank. The existing Steam Audio and CIPIC filter credits apply to the runtime spatializer.
+
 ## English combat voices
 
 The 59 Ogg clips in [games/black-tide/assets/voices](games/black-tide/assets/voices) use original English dialogue from [chatter.inc](games/black-tide/src/chatter.inc). The sound adaptations are offered under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) where applicable. When redistributing them, retain this attribution and mark subsequent changes.

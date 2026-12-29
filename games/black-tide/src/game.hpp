@@ -9,7 +9,7 @@
 #include <sdk/ambient.hpp>
 #include "focus.hpp"
 
-enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Flyby, Servo, Till, Shutter, Count };
+enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Servo, Till, Shutter, Count };
 enum class Phase { Standby, Battle, Transit, Choice, Won, Lost };
 enum Kind { Scout, Tank, Dart, Sniper, Merc, Android, Torpedo, Cargo, Mine, Panel, Fuse, Lock, Rig };
 #include "controls.hpp"
@@ -158,7 +158,8 @@ struct Game:Record,rift::sdk::WorldServices {
     rift::Impacts impacts;
     vector<Spark> sparks;
     vector<Beam> beams;
-    struct Event {Cue id;float pan,gain;V at{};bool positioned=false;};
+    struct Event {Cue id;float pan,gain;V at{};bool positioned=false;float level=1;bool blocked=false;};
+    unsigned audioEpoch=0;
     vector<Event> sounds;
     float footfall=0;
     Record checkpoint;
@@ -166,6 +167,7 @@ struct Game:Record,rift::sdk::WorldServices {
     Game(){restore({});}
     void restore(Record r){
         if(telemetry&&fighting())report();
+        ++audioEpoch;
         static_cast<Record&>(*this)=r;
         checkpoint=r;
         kit={};choiceMod=0;selectMod(0);
@@ -193,7 +195,8 @@ struct Game:Record,rift::sdk::WorldServices {
         V v=source-player.head.p;
         float pan=clamp(dot(norm(v),player.head.x),-.93f,.93f);
         float gain=level/(1+.056f*length(v));
-        sounds.push_back({c,pan,plan.sight(player.head.p,source)?gain:gain*.38f,source,true});
+        bool blocked=!plan.sight(player.head.p,source);
+        sounds.push_back({c,pan,blocked?gain*.38f:gain,source,true,level,blocked});
     }
     void hint(const string &s,float t=1.3f){notice=s;feedback=t;}
     void explode(V p,int count,float speed){
@@ -293,7 +296,7 @@ struct Game:Record,rift::sdk::WorldServices {
     }
     V boss()const{return {2.12f*sinf(stage*.48f),2.55f+.52f*sinf(stage*1.28f),-plan.bay-11.38f+.63f*cosf(stage*.83f)};}
     void spawn(){
-        openWorld();openShops();
+        ++audioEpoch;openWorld();openShops();
         phase=Phase::Battle;stage=emit=scan=feedback=0;spawned=chain=0;
         drones.clear();bolts.clear();sequence.clear();sound(Cue::Ready);
         // Every infantryman is present from entry. A call for help wakes
@@ -450,7 +453,7 @@ struct Game:Record,rift::sdk::WorldServices {
         auto& gun=arsenal.guns[w];
         gunNoise(aim.p);shots++;sinceShot=0;cooldown=panel?.16f:gun.interval;
         flash=gun.flash;pulse=gun.pulse;
-        if(w!=Prism||ammo%4==0)sound(w==Warden?Cue::Warden:w==Machine?Cue::Shot:Cue::Lightgun);
+        if(w!=Prism||ammo%4==0)localSound(w==Warden?Cue::Warden:w==Machine?Cue::Shot:Cue::Lightgun,muzzle());
         V impact=aim.p-aim.z*dist;
         if(w==Prism)beams.clear();
         beams.push_back({player.gun.pt({0,.027f,-barrel()}),impact,w==Prism?.072f:.052f,w});

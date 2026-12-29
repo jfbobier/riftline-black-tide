@@ -118,11 +118,6 @@
             }
             life.purchase[j]=u;
         }
-        if(trafficCount()){
-            V now=aircar(0,time).p,previous=aircar(0,time-dt).p;
-            if(previous.x< -3&&now.x>=-3&&length(now-player.head.p)<20)
-                localSound(Cue::Flyby,now,.82f);
-        }
         for(int i=0;i<robotCount();i++){
             V p=servicePoint(i);
             float start=i||orbital()?.32f:.08f;
