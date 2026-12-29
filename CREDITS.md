@@ -4,6 +4,21 @@
 
 The campaign, characters, dialogue, original procedural geometry, vector lettering, synthesis, music patterns, shaders, game and engine code are original work released under the [MIT license](LICENSE). The surface scans and Kenney recordings below are available under the [Creative Commons CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). Thank you to the artists who made them available.
 
+## Frontiers models
+
+The artists released these six models under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Location | Original work | Artist or publisher |
+| --- | --- | --- |
+| Harrow Foundry | [Overhead Crane](https://polyhaven.com/a/overhead_crane) | Timothy3D, Poly Haven |
+| Harrow Foundry | [Drill Press 01](https://polyhaven.com/a/drill_press_01) | Viktor, Poly Haven |
+| Calder Station | [ISS](https://grab3d.com/models/sci-fi/iss/) | Grab3D |
+| Calder Station | [Space Capsule](https://grab3d.com/models/sci-fi/space-capsule/) | Grab3D |
+| Calder Station | [Space Telescope](https://grab3d.com/models/sci-fi/space-telescope/) | Grab3D |
+| Calder Station | [Cargo Shuttle](https://grab3d.com/models/sci-fi/cargo-shuttle/) | Grab3D |
+
+[Poly Haven asset license](https://polyhaven.com/license). Each Grab3D source page lists the license. We applied the model transforms, reduced the triangle counts, sampled material colours, assigned Riftline materials and separated the crane's moving winch. The current [Riftline baker](engine/tools/bake_material.py) preserves mapped surfaces and builds three levels of detail per batch from the [manifest](games/black-tide/tools/materials.json). See [the resulting inventory](games/black-tide/assets/expansion/surfaces.json), the [former flat-colour baker](games/black-tide/tools/BakeExpansion.py) and [source digests and triangle counts](games/black-tide/assets/expansion/models.json). The original levels, animated press banks, molten steel, moon shaders and handrails are part of Black Tide.
+
 ## 3D scans
 
 The scans below are adaptations of models shared under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) or [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). The author of *Supermarket Fruit* also lists [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) in the description. The original Sketchfab pages and authors are linked individually. The game uses the embedded GLB versions distributed by [Allen Institute for AI via Objaverse](https://huggingface.co/datasets/allenai/objaverse). The [source catalog](games/black-tide/assets/scans/manifest.json) includes the download links, file hashes, licensing and conversion settings.

@@ -1,0 +1,39 @@
+[
+  {
+    "source": "overhead_crane.gltf",
+    "name": "gantry",
+    "budget": 7900,
+    "exclude": "winch"
+  },
+  {
+    "source": "overhead_crane.gltf",
+    "name": "hoist",
+    "budget": 2930,
+    "include": "winch"
+  },
+  {
+    "source": "drill_press_01.gltf",
+    "name": "press",
+    "budget": 5300
+  },
+  {
+    "source": "iss.glb",
+    "name": "array",
+    "budget": 10300
+  },
+  {
+    "source": "space-capsule.glb",
+    "name": "capsule",
+    "budget": 5300
+  },
+  {
+    "source": "space-telescope.glb",
+    "name": "scope",
+    "budget": 6200
+  },
+  {
+    "source": "cargo-shuttle.glb",
+    "name": "shuttle",
+    "budget": 5400
+  }
+]

@@ -5,6 +5,7 @@
 // Each independently authored five-stop contract owns every string seen
 // by the engine. Only immutable references cross into streaming workers.
 struct Contract {
+    bool foundry=false,orbital=false;
     struct Stop {string name,rules,objective,line,grid;};
     Stop stops[5];int base=0;string title,place,ending;
     story::Mission storyData{};
@@ -25,7 +26,9 @@ struct Contract {
         string preset=line(8);
         if(preset=="MARKET")p->base=25;
         else if(preset=="WRECK")p->base=50;
-        else if(preset!="CITY")error("expected CITY, MARKET or WRECK");
+        else if(preset=="FOUNDRY"){p->base=0;p->foundry=true;}
+        else if(preset=="ORBIT"){p->base=50;p->orbital=true;}
+        else if(preset!="CITY")error("expected CITY, MARKET, WRECK, FOUNDRY or ORBIT");
         p->title=line(24);p->place=line(18);p->ending=line(143);
         p->storyData.name=p->title.c_str();p->storyData.view=p->place.c_str();
         for(int i=0;i<5;i++){

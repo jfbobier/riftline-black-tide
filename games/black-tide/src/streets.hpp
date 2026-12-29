@@ -124,6 +124,7 @@ struct City {
     }
     void prepare(const Game &game,bool low=false){
         objects.clear();
+        if(game.orbital()||game.smelter())return;
         int zone=game.mission()%5,stop=game.slot();
         bool night=game.act()==1;
         for(const auto&b:game.plan.walls){

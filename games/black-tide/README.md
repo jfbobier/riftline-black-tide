@@ -44,7 +44,7 @@ To play a draft use `Riftline.exe --desktop --low --contract=agent-output/v1/gen
 
 Copy [Dead Current](contracts/dead-current.rift), [The Last Fare](contracts/the-last-fare.rift) or [Black Relay](contracts/black-relay.rift). The text has no executable commands. Use ASCII, one field per line. The game skips empty lines and lines starting with a semicolon. Keep each grid contiguous and its stop header on the four lines immediately before the grid for the authoring tools.
 
-1. Start with `RIFT1`, followed by `CITY`, `MARKET` or `WRECK`.
+1. Start with `RIFT1`, followed by `CITY`, `MARKET`, `WRECK`, `FOUNDRY` or `ORBIT`. `FOUNDRY` uses Harrow Foundry machinery and lighting. `ORBIT` enables flight, grip surfaces, station lighting and the orbital input map. See [Frontiers](Agent/Frontiers.md).
 2. Add the contract title (24 characters), location (18) and ending (143).
 3. Repeat five times. Give a stop name (21), encounter type, objective (28), radio line (105), five or six rows of seven tiles, then `END`. All five footprints must differ.
 4. Use `HOLD`, `SCAN`, `CODE`, `SIEGE`, `CONVOY`, `SALVO` or `DUEL`. The preset supplies encounter assets and rules. The third stop includes a bounty.

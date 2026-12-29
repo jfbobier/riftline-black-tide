@@ -384,7 +384,7 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     bool explicitScale=settings.supplied("r.scale");
     float scale=explicitScale?requested.scale:fast?.66f:test?.42f:.82f;
     bool quality=requested.upscaler=="dlss-quality";
-    bool dx12=has(L"--dx12")||quality;
+    bool dx12=has(L"--dx12")||quality||requested.ultra;
     Renderer r;
 #ifdef RIFT_NATIVE12
     if(quality&&!still){
@@ -404,7 +404,7 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
 #endif
             r.initDevice(&vr->req.adapterLuid,false,vr->dx12);
             r.paired=requested.stereo&&rift::radiance::layered(r.device.Get());
-            vr->actionMap=blacktide::bindings;vr->setup(r,scale);vrActive=true;
+            vr->actionMap=project&&project->orbital?blacktide::evaBindings:blacktide::bindings;vr->setup(r,scale);vrActive=true;
         }catch(std::exception&e){
             if(test||has(L"--vr"))throw;
             trace<<"Desktop fallback: "<<e.what()<<std::endl;
@@ -432,13 +432,36 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     caps.native12=true;caps.tier2=r.device->tile!=0;caps.backend="D3D12";
     r.device->allowAsync=requested.asyncCompute;
 #endif
+    caps.inlineRays=r.transport.init(r.device.Get(),r.shaders,root/".."/".."/"engine"/"include"/"rift",requested.ultra&&!fast);
     settings.resolve(caps);
+    r.qualitySettings=settings.effective;
     r.probeQuality=settings.effective.reflectionQuality;
     r.cascadeLimit=settings.effective.cascades;
     blacktide::applyLive(r,settings.effective);
     if(still)r.timing.budget.enabled=false;
     r.setup(fast);
     if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
+    if(still&&has(L"--reference")){
+        int stop=1;
+        for(auto& a:args)if(a.starts_with(L"--stop="))stop=std::stoi(a.substr(7));
+        if(stop<1||stop>(project?5:75))throw std::invalid_argument("Reference stop outside contract");
+        Game level;level.project=project;level.tuning=settings.effective;
+        level.restore({(project?project->base:0)+stop-1});level.spawn();
+        level.drones.clear();level.time=1.18f;level.player=mousePilot(0,0,level.time);level.placeHands();
+        r.captureAll=true;
+        constexpr UINT w=960,h=540;
+        r.desktop(nullptr,w,h);
+        auto camera=perspective(Frame{{0,1.65f,0}},float(w)/h,.575f);
+        r.begin(level,float(w)/h,.575f,false);r.interfaceVB.count=r.gun.count=0;
+        r.figures.weapons.clear();r.weather.count=0;
+        r.render(camera,r.monitor.rtv.Get(),w,h);
+        r.timing.end(r.ctx.Get());r.capture(r.monitor.tex.Get(),out/"raster.bmp");
+        Mesh shell;places::build(shell,level);places::dynamic(shell,level);models::fixtures(shell,level);
+        V power=level.act()==1?V{.49f,.57f,.93f}:level.smelter()?V{.88f,1.24f,1.65f}:V{3.3f,2.56f,2.12f};
+        rift::exportReference(out,shell,camera,level.index+1,r.g.sun,power,level.act()==0?V{.31f,.44f,.62f}:V{.054f,.076f,.139f});
+        trace<<"Reference static faces "<<shell.v.size()/3<<" effective RTX "<<r.transport.accelerated<<std::endl;
+        return 0;
+    }
     if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}
     int w=vr?700:fast?1152:1600;
     w=min(w,(GetSystemMetrics(SM_CXSCREEN)-60)&~15);
@@ -501,10 +524,10 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     trace<<"Start stop "<<game.index+1<<" slot "<<slot<<" practice "<<game.practice<<std::endl;
     bool suspended=false;
     auto updateXR=[&](float dt,const rift::sdk::ControllerFrame& sample,bool hold){
-                const Pilot p=blacktide::fromXR(sample);
+                const Pilot p=blacktide::fromXR(sample,game.orbital());
                 suspended=hold;
                 if(hold){
-                    game.player=p;game.placeHands();game.kit.valid=false;game.sounds.clear();
+                    game.drift.release();game.handItem=0;game.player=p;game.placeHands();game.kit.valid=false;game.sounds.clear();
                 }else{game.update(r.timing.profile?1.f/90:dt,p);}
                 r.begin(game,1,1,paused);
                 if(test)trace<<"Frame "<<vr->frames<<" IPD "<<vr->lastIPD<<" head dir "<<-p.head.z.x<<","
@@ -548,6 +571,11 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
             p.fire=captured&&key(VK_LBUTTON);p.guard=captured&&key(VK_RBUTTON);p.grab=key('E');p.swap=key('Q');
             p.reflex=key('F');p.recall=key('R');p.pull=key('G');p.dash=key(VK_SHIFT);
             p.jet=key('C');p.smash=key('V')||key(VK_MBUTTON);
+            if(game.orbital()){
+                p.offHand=true;p.left=p.head.at({-.27f,-.22f,-.4f});
+                p.port=key('Y');p.starboard=key('B');p.jet=key(VK_SHIFT);p.brake=key('C');
+                p.gripLeft=key('G');p.gripRight=key('R');p.pull=p.recall=p.dash=false;
+            }
             p.mod=key('1')?1:key('2')?2:key('3')?3:0;
             p.strafe=float(key('D'))-key('A');p.advance=float(key('W'))-key('S');
             float mag=max(1.f,hypotf(p.strafe,p.advance));p.strafe/=mag;p.advance/=mag;
@@ -583,8 +611,11 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     }
     if(game.telemetry)game.report();
     if(test){
+        trace<<"Transport views "<<r.transport.dispatches<<" inline DXR "<<r.transport.accelerated
+             <<" lights "<<r.clustered.grid.lights.size()<<" of "<<r.candidates.size()<<std::endl;
         trace<<"Submitted "<<vr->frames<<" stereo frames, tracked "<<vr->sawController
             <<", fired "<<vr->sawTrigger<<", IPD "<<vr->lastIPD<<" m"<<std::endl;
+        if(game.orbital())trace<<"EVA metres per second "<<length(game.drift.velocity)<<" boosts "<<game.kit.boosts<<std::endl;
         if(vr->frames<testFrames || !(vr->lastIPD>.03f && vr->lastIPD<.10f))return 2;
     }
     return 0;
@@ -612,7 +643,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     }
 #ifndef RIFT_NATIVE12
     if((std::find(args.begin(),args.end(),L"--dx12")!=args.end()||
-        launch->settings.requested.upscaler=="dlss-quality")&&
+        launch->settings.requested.upscaler=="dlss-quality"||launch->settings.requested.ultra)&&
        std::find(args.begin(),args.end(),L"--bridge")==args.end()){
         auto path=executableDir/"Riftline12.dll";
         if(auto module=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)){

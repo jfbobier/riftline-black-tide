@@ -175,9 +175,66 @@ void loot(Mesh&m,const Game&g){
     }
     m.f={};
 }
+void fixtures(Mesh& m,const Game& g){
+    for(auto& item:g.items){
+        if(!item.alive)continue;
+        m.f=item.pose.pose;
+        const V s=item.size;
+        switch(item.type){
+        case Game::GlassPane:
+            m.box({},s,M(0x416570,Glass));
+            for(float j:{-1.f,1.f}){
+                m.box({j*.365f,0,0},{.04f,s.y,.08f},panel);
+                m.box({0,j*.94f,0},{s.x,.039f,.087f},hazard);
+            }
+            break;
+        case Game::Stamp:
+            m.box({},s,gunmetal);
+            m.box({0,-.134f,0},{1.48f,.091f,1.32f},M(0xeb4f13,Lamp,2.45f));
+            for(int i=-3;i<=3;i++)m.box({.19f*i,.05f,.666f},{.104f,.193f,.033f},hazard);
+            m.tube({0,.18f,0},{0,4.17f-m.f.p.y,0},.31f,silver,16);
+            m.box({0,4.27f-m.f.p.y,0},{3.11f,.45f,1.52f},gunmetal);
+            break;
+        case Game::Cylinder:
+            m.tube(-Y*.45f,Y*.38f,.174f,M(0xa33219,Paint),14);
+            m.tube(Y*.37f,Y*.45f,.145f,carbon,12,.068f);
+            for(float j:{-1.f,1.f}){
+                m.tube(Y*(j*.29f-.04f),Y*(j*.29f+.04f),.19f,gunmetal,14);
+                m.tube(Y*(j*.21f-.02f),Y*(j*.21f+.02f),.178f,hazard,14);
+            }
+            m.tube(Y*.09f,Y*.13f,.176f,hot,14);
+            break;
+        case Game::Case:
+            m.box({},s,M(0x675a43,Paint));
+            for(float j:{-1.f,1.f}){
+                m.box(X*(j*.181f),{.042f,.47f,.437f},carbon);
+                m.box(Z*(j*.215f),{.198f,.069f,.026f},gunmetal);
+                m.box(Z*(j*.231f),{.063f,.024f,.008f},ice);
+            }
+            break;
+        }
+    }
+    m.f={};
+    for(auto& sheet:g.sheets){
+        if(length(sheet.nodes.front().p-g.player.head.p)>28.f)continue;
+        unsigned w=sheet.width;
+        m.tube(sheet.nodes[0].p,sheet.nodes[w-1].p,.023f,gunmetal,8);
+        for(unsigned j=1;j<sheet.height;j++)for(unsigned i=1;i<w;i++){
+            auto tri=[&](int a,int b,int c){
+                V p=sheet.nodes[a].p,q=sheet.nodes[b].p,r=sheet.nodes[c].p;
+                V n=norm(cross(q-p,r-p));
+                M mat(i==1||j+2==sheet.height?0xd2904c:g.orbital()?0xb4aca0:0x712c21,Rubber);
+                mat.id=12;
+                m.tri(p,q,r,n,mat);m.tri(p,r,q,-n,mat);
+            };
+            int a=j*w+i;
+            tri(a-w-1,a-1,a);tri(a-w-1,a,a-w);
+        }
+    }
+}
 void actors(Mesh &m,const Game &g){
     m.f={};m.v.clear();
-    places::dynamic(m,g);loot(m,g);driveFX(m,g);
+    places::dynamic(m,g);fixtures(m,g);loot(m,g);driveFX(m,g);
     for(auto &d:g.drones){
         if(d.kind==Merc||d.kind==Android)continue;
         else if(d.kind==Rig)cast::boss(m,g,d);
@@ -230,7 +287,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
     string name=story::caps(g.chapter().name);
     string job=story::caps(g.scene().objective);
     if(g.drill>=0)job=g.drillName();
-    string id="ACT "+two(g.act()+1)+" / "+two(g.mission()+1)+"."+std::to_string(g.slot()+1);
+    string id=g.project?("CONTRACT  "+two(g.slot()+1)+" / 05"):"ACT "+two(g.act()+1)+" / "+two(g.mission()+1)+"."+std::to_string(g.slot()+1);
     auto plate=[&](float y,float half,float dy){
         rect(-half,y,half*2,dy,M(0x08141c,Flat));rect(-half,y,.005f,dy,amber);
         rect(-half+.005f,y+dy-.003f,half*2-.005f,.003f,M(0x465b68,Flat));
@@ -255,7 +312,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
         textLines(x,.026f,g.scene().line,.016f,white,35);
         label(x,-.119f,job,min(.019f,.554f/float(job.size())),blue);
         textLines(x,-.166f,story::rules[g.job()],.0142f,white,39);
-        label(x,-.278f,paused?(vr?"B OR P   RESUME":"P OR CLICK   RESUME"):(trigger+"   ENGAGE"),.017f,amber);
+        label(x,-.278f,paused?(vr?(g.orbital()?"MENU OR P   RESUME":"B OR P   RESUME"):"P OR CLICK   RESUME"):(trigger+"   ENGAGE"),.017f,amber);
         string stats=g.project?two(g.slot()+1)+" / 05":g.practice?"PRACTICE":two(g.index+1)+" / 75";
         label(-.088f,-.278f,stats,.015f,white);
         // Project a cross-section of the current route without disclosing the
@@ -275,7 +332,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
             rect(sx(p.x-dx*.5f),y,dx*.0172f,max(.0028f,high-y),color);
         };
         rect(.125f,-.237f,.399f,.546f,ink);
-        label(centre,.269f,plan.district,min(.0177f,.322f/float(string(plan.district).size())),white,true);
+        label(centre,.269f,story::caps(plan.district),min(.0177f,.322f/float(string(plan.district).size())),white,true);
         auto band=[&](float start,float end,float dx){
             rect(sx(-dx),sy(start),dx*.0344f,sy(end)-sy(start),lane);
         };
@@ -347,6 +404,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
             plate(-.371f,width,.051f);
             string text=vr?"GRIPS   L PULL   R RECALL     CLICKS   L JET   R REFLEX":
                 "R  RECALL    F  REFLEX    G  PULL    V  STRIKE    C  JET    SHIFT  DASH";
+            if(g.orbital())text=vr?"Y / B  THRUST     L CLICK  BOOST     GRIP  HOLD":"Y / B  THRUST   SHIFT  BOOST   C  BRAKE   G / R  GRIP";
             label(0,-.355f,text,vr?.014f:.016f,blue,true);
         }
         if(g.warrant()>=0){
@@ -359,7 +417,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
         float x=-.46f;
         plate(-.29f,.515f,.58f);
         label(x,.201f,won?(g.project?"CONTRACT CLOSED":"VOSS ELIMINATED"):"SIGNAL LOST",.042f,won?blue:red);
-        label(x,.135f,won?(g.project?g.project->title:(publicLog?"THE CITY HEARD HIM":"A CLEAN RECEIPT")):(g.hull?"ARMOR BREACHED":"SHUTTLE DESTROYED"),.021f,amber);
+        label(x,.135f,won?(g.project?story::caps(g.project->title):(publicLog?"THE CITY HEARD HIM":"A CLEAN RECEIPT")):(g.hull?"ARMOR BREACHED":"SHUTTLE DESTROYED"),.021f,amber);
         string end=publicLog?
             "Nell plays the recorder over the market speakers. At dawn, the families of Pier Nine walk into the exchange carrying their deeds. No one asks for a receipt.":
             "Iron Civic pays in full and seals the recording. At dawn, Nell finds a new eviction notice under the door. The paper is perfectly dry.";
@@ -401,7 +459,7 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
         }else{
             float sz=vr?.021f:.018f;
             string heading=g.drill>=0?("KITE   /   DRILL   "+two(g.drill+1)+" OF 06"):
-                (g.body().z<-18.f?g.location():story::caps(g.chapter().view));
+                (g.body().z<-18.f?story::caps(g.location()):story::caps(g.chapter().view));
             float panelWidth=.025f+max(heading.size()*.016f,job.size()*sz*1.067f);
             rect(-w-.012f,h-.061f,panelWidth,.083f,shade);
             rect(-w-.012f,h-.061f,.004f,.083f,amber);
@@ -506,13 +564,17 @@ void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float 
             float row=-h+.088f;
             for(int j=0;j<2;j++){
                 float y=row+.029f*j;
-                float amount=j?k.reflex:k.fuel;
+                float amount=j?k.reflex:g.orbital()?sat(1-g.drift.cooldown/(g.comfort==Mode::Comfort?1.6f:1.25f)):k.fuel;
                 M color=j?(k.slow?mint:amount>=.5f?amber:white):blue;
-                label(-w,y,j?(k.slow?"SLOW":"REFLEX"):"JET",.012f,color);
+                label(-w,y,j?(k.slow?"SLOW":"REFLEX"):g.orbital()?"BOOST":"JET",.012f,color);
                 rect(-w+.097f,y,.119f,.009f,shade);
                 rect(-w+.097f,y,.119f*sat(j&&k.slow?k.slow/(3.86f+g.nerve*.42f):amount),.009f,color);
             }
-            if(!g.equipped||!k.rounds.empty()){
+            if(g.orbital()){
+                auto speed=int(length(g.drift.velocity)*10+.5f);
+                string state=g.drift.held()?"GRIPPED":std::to_string(speed/10)+"."+std::to_string(speed%10)+" M/S";
+                label(w-.186f,row,state,.013f,g.drift.held()?mint:blue);
+            }else if(!g.equipped||!k.rounds.empty()){
                 float left=w-.231f;
                 label(left,row,"RECALL",.012f,blue);
                 for(int i=0;i<4+min(2,g.mag);i++)rect(left+.103f+i*.021f,row,.014f,.013f,i<int(k.rounds.size())?amber:shade);

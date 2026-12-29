@@ -63,6 +63,13 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
     eye=prepare(26,Android,Prism);present("Android",eye);r.timing.end(r.ctx.Get());
     eye=prepare(26,Merc,Warden);
     present("Market",eye);
+    auto lighting=r.qualitySettings;
+    if(lighting.reflected||lighting.volumes||lighting.ultra){
+        expect(r.transport.dispatches>0,"Eye lighting compute pass dispatched");
+        if(lighting.ultra)expect(r.transport.accelerated>0,"Inline DXR ran on the selected device");
+        r.qualitySettings.volumes=r.qualitySettings.reflected=r.qualitySettings.ultra=false;
+        present("NoTransport",eye);r.qualitySettings=lighting;
+    }
     if(r.visibility.enabled){
         expect(r.packets.count&&r.indirectCalls,"Resident meshlets feed indirect draws");
         expect(!r.figures.draws.empty()&&r.skinCalls>=r.figures.draws.size(),"Animated characters use GPU visibility");
@@ -122,6 +129,8 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
     present("Recoil",eye);r.timing.end(r.ctx.Get());
 
     // Hit an actual deck surface, then render again with just its mark removed.
+    // Keep the deck mask calibration unobstructed by foreground cargo.
+    for(auto& q:g.items)if(q.type==Game::Case)q.alive=false;
     g.drones.clear();g.player.tracked=false;g.player.vr=false;
     g.player.head=Frame{{0,1.6f,0}}.rotateX(-.85f);g.shoot(true);
     expect(g.impacts.marks.size()==1&&g.impacts.marks[0].normal.y>.99f,"Weapon projects an impact onto the floor");
@@ -169,6 +178,7 @@ inline void lightingCheck(Renderer& r,const fs::path& out){
     if(features&4)difference(upper,"FarShadow",100);
     if(features&1)difference(market,"NoArea",200);
     if(features&2)difference(market,"BoxMips",50);
+    if(lighting.reflected||lighting.volumes||lighting.ultra)difference(market,"NoTransport",50);
     if(features&32)difference(market,"NoAO",1000);
     if(features&16){
         difference(market,"Dry",50);

@@ -2,6 +2,8 @@
 
 Use [the engine API](../../../engine/Agent/API.json) for common types. Run `rift sdk describe input --json` in the game root for the bindings compiled into the client. The [test recipes](../../../engine/Agent/Recipes/checks.md) include simulation, lighting, OpenXR, tuning and capture commands.
 
+See [Frontiers](Frontiers.md) for the foundry, station, Zero-G controls and squad coordination.
+
 | Task | Start here |
 | --- | --- |
 | Change a Quest binding or a Finch action | [controls.hpp](../src/controls.hpp) |

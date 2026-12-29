@@ -95,6 +95,83 @@ inline int tests(){
         if(!ok)throw std::runtime_error(what);
         trace<<"PASS "<<what<<std::endl;
     };
+    {
+        Game station;station.effects=false;
+        station.project=Contract::read(root/"contracts"/"tidal-lock.rift");
+        station.restore({50});station.spawn();station.drones.clear();
+        rift::sdk::ControllerFrame sample;sample.head.p={0,1.67f,0};sample.tracked=sample.offHand=true;
+        sample.left.p={-.74f,1.21f,-.25f};sample.right.p={.74f,1.21f,-.25f};
+        sample.buttons.sample(7,true,true);
+        auto tick=[&]{station.update(.01f,blacktide::fromXR(sample,true));};
+        tick();sample.buttons.sample(7,false,true);float speed=station.drift.velocity.z;tick();
+        expect(speed<0&&station.drift.velocity.z==speed&&station.offset.z<0,"Y thrust persists after release");
+        sample.buttons.sample(blacktide::grapple,true,true);tick();
+        expect(station.drift.held()&&length(station.drift.velocity)==0,"Port hand stops on the rail");
+        sample.left.p.x+=.028f;tick();
+        expect(station.offset.x<-.02f,"Rail pulls tracking origin opposite the hand");
+        sample.buttons.sample(blacktide::grapple,false,true);
+        sample.right.z=-Y;sample.buttons.sample(8,true,true);sample.buttons.sample(blacktide::boost,true,true);
+        tick();tick();
+        expect(station.kit.lift>.025f&&station.kit.boosts==1,"B thrust and one edge-triggered boost");
+        sample.buttons.sample(8,false,true);sample.buttons.sample(blacktide::recall,true,true);tick();
+        expect(station.drift.held()&&!station.player.recall&&!station.player.swap,"Starboard grip cancels drift without recall or holster");
+        sample.buttons.sample(blacktide::recall,false,true);
+        sample.buttons.sample(blacktide::boost,false,true);
+        sample.left.p={-.22f,1.44f,-.3f};sample.right.p={.22f,1.44f,-.3f};
+        tick();station.drift.velocity=Z*2.5f;
+        sample.buttons.sample(blacktide::grapple,true,true);
+        sample.buttons.sample(blacktide::recall,true,true);tick();
+        expect(!station.drift.held()&&length(station.drift.velocity)==0,"Two free grips brake in open space");
+        sample.buttons.sample(blacktide::grapple,false,true);
+        sample.buttons.sample(blacktide::recall,false,true);
+        station.drift.velocity=Y*4;
+        for(int n=0;n<165;++n)tick();
+        expect(station.kit.lift>5.19f&&station.kit.lift<=5.25f&&station.drift.velocity.y==0,"Station ceiling arrests vertical velocity");
+        expect(!station.fitsFlight({0,3.f,-station.plan.gate-1.f},1.67f),"Flying above the bulkhead cannot bypass a locked stop");
+        V cargo=station.plan.postA+Z*1.19f;
+        expect(station.insideStationWall(cargo+Y*1.2f)&&!station.insideStationWall(cargo+Y*3.f),"Head contact respects the height of cover");
+    }
+    {
+        auto box=std::make_unique<Game>();auto& g=*box;
+        g.project=Contract::read(root/"contracts"/"tidal-lock.rift");
+        g.tuning.cloth=true;g.restore({50});g.spawn();g.drones.clear();
+        auto findItem=[&](Game::Fixture type){
+            for(int i=0;i<int(g.items.size());i++)if(g.items[i].type==type)return i;
+            throw std::runtime_error("Missing interactive prop");
+        };
+        auto step=[&]{g.time+=1/90.f;g.physics->step(1/90.f);g.advanceStage(1/90.f);};
+        auto& crate=g.items[findItem(Game::Case)];
+        float altitude=crate.pose.pose.p.y;
+        for(int i=0;i<23;++i)step();
+        expect(crate.pose.pose.p.y>altitude&&g.sheets.size()==3,"Cargo conserves upward drift in vacuum");
+        Pilot hand;hand.offHand=true;hand.left.p=crate.pose.pose.p+Z*.36f;hand.gripLeft=true;
+        g.player=hand;
+        expect(g.carryItem(hand,.011f)&&g.handItem==crate.key,"Port grip takes cargo");
+        hand.gripLeft=false;
+        expect(g.carryItem(hand,.011f)&&!g.handItem&&crate.thrown>0,"Port release throws cargo");
+        step();expect(crate.pose.velocity.z<-2,"Thrown cargo enters simulation");
+        for(auto type:{Game::GlassPane,Game::Cylinder}){
+            int j=findItem(type);auto& item=g.items[j];V at=item.pose.pose.p;
+            float limit=.7f;
+            expect(g.itemHit(at+Z*.55f,-Z,limit)==j,"Shot reaches breakable fixture");
+            g.breakItem(j,at,-Z);step();
+            kinetics::PropPose p;
+            expect(!item.alive&&!g.physics->pose(item.key,p),"Destroyed collision body retired");
+        }
+        auto& bot=g.add(Android,{0,1.35f,-3.2f},22,.46f);
+        g.harm(0,9,Trick::Lead,bot.pos+X*.25f);
+        bot.reaction.advance(.02f);
+        expect(fabsf(bot.reaction.angle.y)>.001f,"Off-centre hit twists a living android");
+        g.harm(0,40,Trick::Lead,bot.pos);
+        step();
+        expect(g.drops.size()==1&&g.drops.front().rigid&&g.drops.front().pos.y>1,
+               "Dislodged weapon remains in free flight");
+        g.project=Contract::read(root/"contracts"/"ash-dividend.rift");
+        g.restore({g.project->base});g.spawn();g.drones.clear();
+        auto& ram=g.items[findItem(Game::Stamp)];float start=ram.pose.pose.p.y;
+        for(int i=0;i<75;i++)step();
+        expect(fabsf(start-ram.pose.pose.p.y)>.37f,"Foundry press drives a kinematic body");
+    }
     Game g;Pilot p=mousePilot(0,0,0);
     p.tracked=false;p.fire=true;g.update(.02f,p);
     expect(g.phase==Phase::Standby&&!g.shots,"Tracking interlock");
@@ -167,6 +244,10 @@ inline int tests(){
         move.guard=k%80<32;test.update(.033f,move);
         exposed|=test.drones[0].line;
         flank|=test.drones[1].pos.z>-.66f&&fabsf(test.drones[1].pos.x)>1.48f;
+    }
+    if(!exposed||!flank)for(int id=0;id<3;++id){
+        auto& a=test.drones[id];trace<<"Post "<<id<<" awake "<<a.awake<<" order "<<int(a.order.task)
+            <<" pos "<<a.pos.x<<","<<a.pos.z<<" goal "<<a.destination.x<<","<<a.destination.z<<" shots "<<a.next<<std::endl;
     }
     expect(hidden&&exposed,"Ambusher leaves hard cover for a sightline");
     expect(flank,"Flanker traverses a side lane to the player's shoulder");

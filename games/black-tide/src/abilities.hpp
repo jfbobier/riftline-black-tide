@@ -10,7 +10,7 @@
     Frame gauntlet()const{return player.offHand?player.left:player.head;}
     V muzzle()const{return player.gun.pt({0,.027f,-barrel()});}
     float pace()const{return kit.slow>0?arsenal.reflex:1.f;}
-    bool lowG()const{return index>=70||(act()==2&&plan.sky);}
+    bool lowG()const{return orbital()||index>=70||(act()==2&&plan.sky);}
     int warrant()const{
         if(project)return slot()==2?0:-1;
         for(int i=0;i<5;i++)if(warrants[i].stop==index+1&&!((brought|dead)&(1<<i)))return i;
@@ -33,6 +33,7 @@
         trace<<"Play stop "<<index+1<<" elapsed "<<elapsed<<" shots "<<shots<<" kills "<<kills
           <<" best "<<bestCombo<<" style "<<stylePoints<<" recalls "<<kit.recalls<<" parries "<<kit.parries
           <<" melee "<<kit.swings<<" boosts "<<kit.boosts<<" dashes "<<kit.dashes<<" pulls "<<kit.snares
+          <<" flanks "<<flankOrders<<" retreat orders "<<coverOrders<<" held shots "<<heldShots
           <<" reflex "<<kit.stops<<" damage events "<<kit.impacts<<" live mask "<<brought<<std::endl;
     }
     void say(Line line,V where,int priority=1){
@@ -104,7 +105,7 @@
             addProp(s.at(-5.21f,-3.07f,s.h+1.43f),2);
             addProp(s.at(-5.47f,1.65f,2*s.h+.66f),0);
         }
-        if(index==0)say(Line::Start,player.head.p,2);
+        if(index==0&&!project)say(Line::Start,player.head.p,2);
         if(index==74)say(Line::Last,player.head.p,3);
         else if(lowG())say(Line::Breach,player.head.p,2);
         else if(kit.mark>=0)say(Line::Marked,player.head.p,2);
@@ -137,6 +138,12 @@
         if(!vulnerable(d)||d.kind==Panel)return;
         if(d.warrant==0&&kind==Trick::Lead)power=max(1,power/2);
         if(d.marked>0&&d.enemy())power+=2;
+        if(d.kind==Merc||d.kind==Android){
+            V arm=impact-d.pos,forward=norm(route::flat(player.head.p-d.pos));
+            if(length(forward)<.5f)forward=Z;
+            Frame actor=facing(d.pos,forward);
+            d.reaction.hit({dot(actor.x,arm),arm.y,dot(actor.z,arm)},Z*min(4.6f,.8f+.194f*power));
+        }
         hit=.115f;d.hurt=.09f;d.hp-=power;
         explode(impact,7,3.6f);sound(Cue::Hit);
         if(d.hp>0)return;
@@ -177,17 +184,26 @@
             if(physics){
                 V v=away*(kind==Trick::Finish?5.21f:kind==Trick::Return?-2.6f:2.34f);
                 if(kind==Trick::Blast)v=norm(d.pos-kit.flare)*4.28f;
-                id=physics->fall(facing(plan.stand(d.pos),-away),v+Y*1.15f+d.velocity*.42f,d.kind==Android);
+                id=physics->fall(facing(plan.stand(d.pos),-away),v+Y*(orbital()?0.f:1.15f)+d.velocity*.42f,
+                    d.kind==Android,kinetics::Strike{impact,v});
             }
             defeated.push_back({d,player.head.p-d.pos,0,id});
         }
         if(!d.disarmed&&(d.kind==Merc||d.kind==Android||d.kind==Sniper)){
-            if(drops.size()>=4)drops.erase(drops.begin());
+            if(drops.size()>=4){
+                if(physics&&drops.front().rigid)physics->retire(drops.front().rigid);
+                drops.erase(drops.begin());
+            }
             V foot=boots(d);
             if(d.kind==Sniper)foot.y=0;
             V loot=plan.move(foot,norm(route::flat(body()-d.pos))*.46f);
             loot.y=plan.ground(loot)+.65f;
             drops.push_back({loot,d.kind==Merc?Machine:Prism,19.f});
+            if(orbital()&&physics){
+                auto& q=drops.back();q.pos=q.frame.p=d.pos;
+                q.rigid=physics->prop(q.pos,{.41f,.13f,.18f},2.f);
+                physics->kick(q.rigid,q.pos+Y*.016f,norm(player.head.p-q.pos)*.52f);
+            }
         }
         explode(d.pos,42,5.1f);drones.erase(drones.begin()+i);
     }
@@ -306,6 +322,7 @@
         if(drop>=0){
             trail(drops[drop].pos,palm,1,.37f);
             carried=drops[drop].weapon;ammo=capacity(carried);draw(carried);
+            if(physics&&drops[drop].rigid)physics->retire(drops[drop].rigid);
             drops.erase(drops.begin()+drop);kit.tether=.56f;kit.snares++;say(Line::Loot,player.head.p);
             return;
         }
@@ -469,7 +486,8 @@
         }
     }
     void controls(const Pilot &in,float dt){
-        movePack(in,dt);
+        bool carrying=carryItem(in,dt);
+        if(orbital())weightless(in,dt);else movePack(in,dt);
         if(in.reflex&&!kit.previous.reflex&&!kit.slow){
             if(kit.reflex>=.499f){
                 kit.slow=(3.86f+nerve*.42f)*kit.reflex;
@@ -481,7 +499,7 @@
         if(!in.recall&&kit.previous.recall){
             if(!kit.rounds.empty())recall();else kit.spin=.56f;
         }
-        if(in.pull&&!kit.previous.pull)magnet();
+        if(!carrying&&in.pull&&!kit.previous.pull)magnet();
         if(!in.pull&&kit.carriedCell>=0)throwCell();
         if((in.smash&&!kit.previous.smash)||in.gesture)strike();
         if(plan.sky){

@@ -5,6 +5,7 @@
 #include "route.hpp"
 #include "floor.hpp"
 #include <sdk/jobs.hpp>
+#include <sdk/dynamics.hpp>
 #include "focus.hpp"
 
 enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Count };
@@ -16,6 +17,9 @@ enum Tactic { Pin, Hidden, Left, Right, Overwatch };
 struct TransformPart {V pos{},home{},velocity{};float radius=0;};
 struct HealthPart {int hp=0,maxHP=0;float hurt=0;};
 struct TacticsPart {
+    rift::sdk::tactics::Order order;
+    rift::sdk::tactics::Behaviour behaviour;
+    float patrolDirection=1;
     Tactic tactic=Pin;
     int group=-1;
     bool awake=false,committed=false,line=false;
@@ -27,6 +31,7 @@ struct TacticsPart {
     float recoil=0;
 };
 struct Drone:rift::sdk::Entity<TransformPart,HealthPart,TacticsPart> {
+    rift::sdk::RecoilPose reaction{};
     float seed=0,next=0;
     Kind kind=Scout;
     int slot=0;
@@ -38,7 +43,7 @@ struct Spark {V pos,velocity;float life;bool hot;float age=0;};
 struct Beam {V start,end;float life;int weapon;};
 enum Weapon { Warden, Machine, Prism };
 inline string weaponName(int w){return w==Warden?"WARDEN":w==Machine?"MACHINE GUN":"PRISM LASER";}
-struct Drop {V pos;int weapon;float life;};
+struct Drop {V pos;int weapon;float life;int rigid=0;Frame frame{};};
 struct Fallen {Drone actor;V direction;float age;int puppet=0;};
 #include "drive.hpp"
 struct Record {
@@ -102,9 +107,13 @@ struct Game:Record,rift::sdk::WorldServices {
         if(move->kind==Merc)say(move->tactic==Left?Line::Flank:Line::FlankR,move->pos,1);
     }
     rift::sdk::Cadence steering;
+#include "squad.hpp"
+#include "eva.hpp"
+#include "interactions.hpp"
     void openWorld(){
         routes=kinetics::buildRoutes(plan);
         if(effects)physics=kinetics::makeWorld(plan,lowG());
+        setStage();
     }
     V waypoint(V here,V to)const{
         V foot=plan.stand(here),goal=plan.stand(to);
@@ -160,7 +169,8 @@ struct Game:Record,rift::sdk::WorldServices {
         kit={};choiceMod=0;selectMod(0);
         random.seed=77119+index*519;
         phase=index==story::count?Phase::Won:Phase::Standby;
-        steering={};clearWorld();
+        steering={};commandClock={};drift={};for(auto& memory:reports)memory={};
+        flankOrders=heldShots=coverOrders=0;clearWorld();items.clear();sheets.clear();handItem=0;
         if(project){auto district=project->district(slot());plan.build(index,&district);}
         else plan.build(index);
         secured=onSite=alarmed=jammed=squad[0]=squad[1]=squad[2]=false;
@@ -212,6 +222,7 @@ struct Game:Record,rift::sdk::WorldServices {
         if(grab&&i>=0){
             carried=drops[i].weapon;ammo=capacity(carried);draw(carried);
             if(!kit.quiet&&time>15)say(Line::Loot,player.head.p);
+            if(physics&&drops[i].rigid)physics->retire(drops[i].rigid);
             drops.erase(drops.begin()+i);
         }else if((swap||grab)&&carried)draw(equipped?Warden:carried);
     }
@@ -347,7 +358,10 @@ struct Game:Record,rift::sdk::WorldServices {
         int armor=health;
         float charge=energy,heat=cooldown,vent=drained,boots=footfall,deflect=guardAge;
         bool blockHeld=guarding,release=requireRelease;
+        auto previousDrift=drift;
+        float height=kit.lift;
         restore(nextRecord());offset=at;spawn();
+        if(orbital()){drift=previousDrift;drift.release();kit.lift=height;}
         footfall=boots;health=min(maxArmor(),armor+39);
         energy=charge;cooldown=heat;drained=vent;guardAge=deflect;guarding=blockHeld;
         dirty=true;radio=6.3f;entry=0;requireRelease=release;
@@ -378,7 +392,7 @@ struct Game:Record,rift::sdk::WorldServices {
         }
         kit.impacts++;health=max(0,health-amount);sound(Cue::Damage);damage=.38f;pulse=1;
     }
-    bool cameraBlocked()const{return player.vr&&fighting()&&((!kit.flight&&!plan.free(body(),.06f))||!plan.lens(player.head.p));}
+    bool cameraBlocked()const{return player.vr&&fighting()&&((orbital()?insideStationWall(player.head.p):!kit.flight&&!plan.free(body(),.06f))||!plan.lens(player.head.p));}
 #include "abilities.hpp"
 #include "range.hpp"
     bool vulnerable(const Drone&d)const{return d.kind!=Rig||!has(Lock);}
@@ -427,6 +441,8 @@ struct Game:Record,rift::sdk::WorldServices {
         if(!panel&&dist<.015f)return;
         int relay=relayHit(aim.p,-aim.z,dist);
         if(relay>=0){target=-1;dist=length(kit.relays[relay].p-aim.p);}
+        int prop=panel?-1:itemHit(aim.p,-aim.z,dist);
+        if(prop>=0){relay=-1;target=-1;}
         if(physics&&w!=Prism&&!panel&&plan.sight(player.head.p,player.gun.p))
             physics->burst(player.gun.pt({.04f,.041f,-.11f}),player.gun.x*1.82f+Y*1.12f+player.gun.z*.28f,1,0);
         auto& gun=arsenal.guns[w];
@@ -439,6 +455,13 @@ struct Game:Record,rift::sdk::WorldServices {
         if(w!=Warden&&!panel&&--ammo<=0){
             carried=equipped=Warden;drawTime=cooldown=.24f;hint("WARDEN   AUTO DRAW");
         }
+        for(auto& sheet:sheets)for(auto& node:sheet.nodes){
+            float along=dot(node.p-aim.p,-aim.z);
+            if(along>0&&along<=dist&&length(node.p-aim.p+aim.z*along)<.115f){
+                sheet.impulse(node.p,-aim.z*3.81f,.38f);break;
+            }
+        }
+        if(prop>=0){breakItem(prop,impact,-aim.z);return;}
         if(relay>=0){activateRelay(relay);return;}
         if(w==Warden&&!panel&&(target<0||drones[target].enemy())){
             float wall=plan.ray(aim.p,-aim.z,37);
@@ -515,7 +538,7 @@ struct Game:Record,rift::sdk::WorldServices {
     // Once around the shoulder it commits to an intercept, instead of
     // orbiting when Finch turns to face the threat.
     void decide(Drone&d,float dist,bool sees){
-        planAction(d,dist,sees);
+        if(drill>=0||!coordinated(d,sees,dist))planAction(d,dist,sees);
         float hz=dist>18&&tuning.distantHz>0?tuning.distantHz:tuning.decisionHz;
         if(hz>0)d.think=1.f/hz;
     }
@@ -585,6 +608,7 @@ struct Game:Record,rift::sdk::WorldServices {
             escort=shuttle(stage);
             if(emit<=0&&spawned<totalIncoming())deployIncoming();
         }
+        if(drill<0)updateOrders(dt);
         // Decisions see one immutable snapshot. Each worker writes only
         // to its own copy. Spawning, steering, aim and damage stay ordered.
         struct Intent{size_t id;Drone npc;};
@@ -624,7 +648,7 @@ struct Game:Record,rift::sdk::WorldServices {
             }
         }
         for(auto &d:drones){
-            d.hurt=max(0.f,d.hurt-dt);d.age+=dt;
+            d.reaction.advance(dt);d.hurt=max(0.f,d.hurt-dt);d.age+=dt;
             float a=d.age*(.74f+.062f*act())+d.seed;
             if(d.kind==Panel){
                 if(job()==story::Scan)d.pos=d.home+V{1.39f*sinf(a*.64f),.53f*cosf(a),0};
@@ -654,6 +678,8 @@ struct Game:Record,rift::sdk::WorldServices {
             d.recoil=max(0.f,d.recoil-dt);
             d.marked=max(0.f,d.marked-dt);d.jam=max(0.f,d.jam-dt);
             if(d.stun>0){
+                d.behaviour.update(dt,true,false,false,false);
+                d.next=max(.88f,d.next);
                 d.stun=max(0.f,d.stun-dt);d.line=false;d.velocity={};continue;
             }
             float dist=plan.sky||kit.lift>.1f?length(d.pos-player.head.p):route::range(d.pos,body());
@@ -667,7 +693,21 @@ struct Game:Record,rift::sdk::WorldServices {
                 if(d.hurt>0||proximity||(sees&&dist<14.f)||(signal&&dist<18.1f)||(sinceShot<.13f&&dist<10.4f))
                     wake(d);
                 if(!d.awake){
-                    if(d.kind==Merc)d.pos.y=plan.ground(d.pos)+1.01f;
+                    // Patrol only between reachable endpoints. An actual sighting
+                    // interrupts before this step, so a guard never walks past Finch.
+                    bool patrol=foot&&drill<0&&!plan.sky&&d.tactic!=Hidden&&d.tactic!=Overwatch;
+                    d.behaviour.update(dt,false,false,false,patrol);
+                    if(d.behaviour.current==rift::sdk::tactics::Activity::patrol){
+                        V before=d.pos;
+                        V end=d.home+X*(d.patrolDirection*1.18f);
+                        if(!plan.walk(d.home,end)||!plan.free(end)||route::range(end,before)<.08f){
+                            d.patrolDirection=-d.patrolDirection;d.velocity={};
+                        }else{
+                            d.pos=plan.move(before,norm(route::flat(end-before))*(.62f*dt));
+                            d.velocity=route::flat(d.pos-before)/max(.0001f,dt);
+                        }
+                    }
+                    if(foot)d.pos.y=plan.ground(d.pos)+(d.kind==Merc?1.01f:1.37f);
                     continue;
                 }
             }
@@ -708,14 +748,21 @@ struct Game:Record,rift::sdk::WorldServices {
             if(d.jam>0||(d.disarmed&&dist>2.25f)||(kit.blackout>0&&d.kind==Merc&&dist>4.f))clear=false;
             if(clear&&dist<14)kit.combat=2.31f;
             d.line=clear;
+            bool plannedAttack=foot&&drill<0;
+            if(plannedAttack)d.behaviour.update(dt,false,clear,true,false);
             if(!clear){d.next=max(.88f,d.next-dt);continue;}
             float old=d.next;d.next=max(0.f,d.next-dt);
-            if(old>.76f&&d.next<=.76f)localSound(Cue::Alert,from);
+            bool signal=plannedAttack?(old>.76f&&d.behaviour.windup(d.next,.76f)):old>.76f&&d.next<=.76f;
+            if(signal)localSound(Cue::Alert,from);
             if(!d.next){
                 bool close=(d.kind==Android||d.disarmed)&&dist<3;
                 V aim=player.head.p-Y*.16f;
+                if(foot&&drill<0&&blockedByAlly(d,from,aim)){
+                    ++heldShots;d.next=.27f;d.think=0;continue;
+                }
                 int power=d.kind==Sniper?17:d.kind==Rig?13:close?13:d.kind==Merc?7:9;
                 if(d.warrant==1||d.warrant==4)power+=4;
+                d.behaviour.fired();
                 d.recoil=.21f;
                 launch(d,from,aim,power,d.kind==Sniper||d.warrant==1?10.2f:5.28f+act()*.49f);
                 if(d.warrant==4)launch(d,from,aim+X*.52f,power,6.72f);
@@ -738,6 +785,12 @@ struct Game:Record,rift::sdk::WorldServices {
                 if(distance<limit)impacts.add(b.pos+direction*distance,
                     plan.impactNormal(b.pos,direction,distance),.085f,{3,.23f,.06f});
                 explode(b.pos,4,1.24f);b.dmg=0;continue;
+            }
+            float hitRange=length(to-b.pos);V shotDirection=norm(b.velocity);
+            int blocker=itemHit(b.pos,shotDirection,hitRange);
+            if(blocker>=0){
+                breakItem(blocker,b.pos+shotDirection*hitRange,shotDirection,true);
+                b.dmg=0;continue;
             }
             b.pos=to;V delta=b.pos-player.head.p;
             delta.y+=.18f;delta.y*=.72f;
@@ -836,7 +889,6 @@ struct Game:Record,rift::sdk::WorldServices {
                 for(auto&f:defeated)f.age+=world;
                 std::erase_if(defeated,[](const Fallen&f){return f.age>2.34f;});
                 for(auto&d:drops)d.life-=dt;
-                std::erase_if(drops,[](const Drop&d){return d.life<=0;});
                 if(!input.fire)requireRelease=false;
                 dec(radio);dec(arrival);dec(guideClock);
                 locate();
@@ -847,6 +899,8 @@ struct Game:Record,rift::sdk::WorldServices {
                 stepWork.join();
                 break;
             case StageId::controls:{
+                advanceStage(world);
+                std::erase_if(drops,[](const Drop&d){return d.life<=0;});
                 if(cameraBlocked()){active=false;return;}
                 if(fighting()&&input.tracked){controls(input,dt);locate();}
                 if(fighting()&&input.tracked){
@@ -855,9 +909,13 @@ struct Game:Record,rift::sdk::WorldServices {
                     V move=forward*input.advance+cross(forward,Y)*input.strafe;
                     move=move/max(1.f,length(move));
                     V before=body();
+                    if(orbital()&&drift.held())move={};
                     if(kit.dash>0)move=kit.surge*(comfort==Mode::Comfort?1.68f:comfort==Mode::Extreme?4.88f:3.53f);
                     V after=kit.flight?before:plan.move(before,move*(dt*arsenal.walk));
-                    if(kit.lift>.01f&&!roomAt(after,kit.lift))after=before;
+                    if(orbital()&&kit.lift>.005f){
+                        V proposed=route::flat(after)+Y*origin().y;
+                        if(!fitsFlight(proposed,input.head.p.y))after=before;
+                    }else if(kit.lift>.01f&&!roomAt(after,kit.lift))after=before;
                     if(slot()!=4){
                         if(door<.76f&&before.z>=-plan.gate+.32f)after.z=max(after.z,-plan.gate+.32f);
                         if(entered)after.z=min(after.z,-plan.gate-.78f);
@@ -874,9 +932,10 @@ struct Game:Record,rift::sdk::WorldServices {
                         float sep=route::range(d.pos,after);
                         if(sep<.73f&&sep<route::range(d.pos,before))after=before;
                     }
+                    if(orbital()&&kit.lift>.005f)kit.lift=max(0.f,origin().y-plan.ground(after));
                     offset+=after-before;locate();
                     footfall+=length(after-before);
-                    if(footfall>.89f&&kit.lift<.06f&&!kit.flight){footfall-=.89f;sound(Cue::Foot);}
+                    if(footfall>.89f&&!orbital()&&kit.lift<.06f&&!kit.flight){footfall-=.89f;sound(Cue::Foot);}
                     if(grab&&nearAlarm()){
                         jammed=true;credits+=150;react(Line::Jam);sound(Cue::Ready);hint("ALARM CUT   +150 CR",1.52f);
                     }else inventory(grab,swap);
@@ -927,7 +986,7 @@ struct Game:Record,rift::sdk::WorldServices {
                 for(auto &s:sparks){
                     // Hot particles keep their birth state. WeatherCS evaluates their trajectories.
                     if(s.hot){s.age+=world;s.life=max(0.f,s.life-world);continue;}
-                    s.velocity.y-=world*(lowG()?1.3f:9.8f);s.pos+=s.velocity*world;s.life=max(0.f,s.life-world);
+                    s.velocity.y-=world*(orbital()?0.f:lowG()?1.3f:9.8f);s.pos+=s.velocity*world;s.life=max(0.f,s.life-world);
                     float y=plan.ground(s.pos)+.018f;
                     if(s.pos.y<y){s.pos.y=y;s.velocity.y=fabsf(s.velocity.y)*.48f;}
                 }

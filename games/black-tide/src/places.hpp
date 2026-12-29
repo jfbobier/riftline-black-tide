@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 #pragma once
+#include "coated.hpp"
 #include "cast.hpp"
 #include "foundry.hpp"
 namespace places {
@@ -385,14 +386,19 @@ void heights(Mesh&m,const Game&g){
     }
 }
 #include "passage.hpp"
+#include "expansion.hpp"
 void build(Mesh&m,const Game&g){
-    if(g.act()==0)heights(m,g);
+    if(g.smelter())expansion::ironworks(m,g);
+    else if(g.orbital())expansion::observatory(m,g);
+    else if(g.act()==0)heights(m,g);
     else if(g.act()==1)market(m,g);
     else vessel(m,g);
     passage(m,g);
 }
 void dynamic(Mesh&m,const Game&g){
     wayfinding(m,g);
+    if(g.smelter())expansion::machinery(m,g);
+    if(g.orbital())expansion::orbitalMotion(m,g);
     if(g.act()==1){
         for(int j=0;j<5;j++){
             m.f=traffic(g,j);

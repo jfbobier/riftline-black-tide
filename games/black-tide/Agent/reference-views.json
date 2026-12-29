@@ -1,0 +1,27 @@
+{
+  "schema": 1,
+  "views": [
+    {
+      "id": "skyline",
+      "stop": 1
+    },
+    {
+      "id": "market",
+      "stop": 26
+    },
+    {
+      "id": "wreck",
+      "stop": 51
+    },
+    {
+      "id": "foundry",
+      "contract": "games/black-tide/contracts/ash-dividend.rift",
+      "stop": 1
+    },
+    {
+      "id": "station",
+      "contract": "games/black-tide/contracts/tidal-lock.rift",
+      "stop": 1
+    }
+  ]
+}

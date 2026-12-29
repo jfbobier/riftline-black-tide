@@ -30,6 +30,7 @@ SamplerState edgeLinear : register(s1);
 SamplerComparisonState shadowPCF : register(s2);
 SamplerState nearestPoint : register(s3);
 
+#include "../../../engine/include/rift/transport.hlsli"
 #include "../../../engine/include/rift/radbase.hlsli"
 #include "../../../engine/include/rift/weather.hlsli"
 
@@ -60,6 +61,7 @@ float4 indirect(float3 p,float3 n){
     float visibility=lerp(.39,1.04,saturate(ray.a*1.19));
     float facing=saturate(.53+.66*dot(n,ray.rgb));
     float3 diffuse=field.SampleLevel(edgeLinear,uv,0).rgb;
+    if(passID!=3)diffuse+=movingDiffuse(uv);
     return float4(diffuse*(.59+.92*facing),visibility);
 }
 // Short visibility rays only for bright, moving sources near receivers.
@@ -163,6 +165,33 @@ float3 starfield(float3 d){
     float3 c=float3(.002,.004,.015)+float3(.021,.034,.092)*band*nebula.r*2;
     float st=sparks(uv,74)+sparks(uv+.123,169)*.53;
     c+=st*float3(.85,.931,1);
+    if(zone==7){
+        // The two moons share the same sun as the observation deck. Sample
+        // directions in world space for a stereo-stable horizon.
+        [unroll] for(int i=0;i<2;i++){
+            float3 centre=normalize(i?float3(.32,.215+.028*stop,-1):float3(-.27,.352,-1));
+            float radius=i?.123:.247;
+            float alongMoon=dot(d,centre);
+            float hitMoon=alongMoon*alongMoon-1+radius*radius;
+            if(alongMoon<0)continue;
+            float3 rimColor=i?float3(1,.29,.091):float3(.21,.54,1);
+            c+=rimColor*.32*exp(-abs(hitMoon)*(i?510:280));
+            if(hitMoon>0){
+                float3 n=normalize(d*(alongMoon-sqrt(hitMoon))-centre);
+                float2 q=float2(atan2(n.x,n.z),asin(clamp(n.y,-1,1)))+i*1.73;
+                float a=textureMap.SampleLevel(repeatLinear,q*.54,1).r;
+                float b=textureMap.SampleLevel(repeatLinear,q*2.7+a*.049,1).r;
+                float f=textureMap.SampleLevel(repeatLinear,q*12.8,1).r;
+                float ridges=saturate(a*.52+b*.32+f*.16);
+                float3 albedo=i?lerp(float3(.22,.042,.014),float3(.99,.48,.18),ridges):
+                                  lerp(float3(.076,.11,.18),float3(.74,.84,.92),smoothstep(.36,.64,ridges));
+                float light=saturate(dot(n,sun)+(f-.5)*.105);
+                float limb=pow(1-saturate(dot(-d,n)),3);
+                c=albedo*(.041+1.48*light)+rimColor*limb*(.086+light);
+            }
+        }
+        return c+float3(1,.85,.72)*pow(saturate(dot(d,sun)),212);
+    }
     // Perspective ray/sphere intersection for the limb of a planet and its night side.
     float3 planet=normalize(float3(.61-.115*zone,.31+.038*stop,-1));
     float rad=.34+.02*zone;
@@ -199,6 +228,7 @@ float4 SkyPS(Screen s):SV_Target{
         float2 ab=lerp(otherFov.xz,otherFov.yw,float2(s.uv.x,1-s.uv.y));
         d=normalize(otherRight.xyz*ab.x+otherUp.xyz*ab.y-otherBack.xyz);
     }
+    if(zone==6)return float4(lerp(float3(.37,.072,.016),float3(.057,.132,.172),saturate(d.y+.21)),1);
     if(act==2)return float4(starfield(d),1);
     if(act==1){
         float3 horizon=float3(.045,.092,.201)+float3(.143,.024,.073)*saturate(d.x+.2);
@@ -324,6 +354,10 @@ float4 SurfacePS(Lit o):SV_Target{
         float wave=sin(122*r-33*life)*exp(-74*abs(r-.27*life))*(1-life);
         slope+=d*wave*(.48/(.03+r))*gloss;
     }
+    [branch]if(id==11){
+        mappedSurface(uv,o.material.y,o.c*o.c,tx,ty,n,c,metal,rough,occlusion);
+        bump=.015;
+    }
     n=normalize(n+(tx*slope.x+ty*slope.y)*bump);
     rough=riftRough(rough,n);
     float3 f0=lerp(.043.xxx,c,metal);
@@ -340,6 +374,9 @@ float4 SurfacePS(Lit o):SV_Target{
     float4 irradiance=indirect(p,n);
     float3 radiance=diffuse*(ambient*irradiance.w+.81*irradiance.rgb);
     float3 key=act==0?float3(4.65,2.9,1.55):act==1?float3(.39,.48,.83):float3(3.13,4.11,5.88);
+    if(zone==6)key=float3(.82,1.14,1.56);
+    if(detailed>.5||id==11||id==12)radiance+=layered(n,v,sun,tx,c,rough,metal,
+        max(gloss,id==6?.54:0),id==12?1:0,0,id==10||id==11?.87:.25)*key*vis;
     radiance+=(diffuse+ggx(n,v,sun,rough,f0))*key*nd*vis;
     float3 env=lerp(float3(.05,.067,.082),float3(.51,.68,.85),saturate(refl.y*.9+.12));
     [branch]if(passID==0||passID==4){
@@ -422,13 +459,19 @@ float4 SurfacePS(Lit o):SV_Target{
         air=lerp(float3(.024,.051,.119),float3(.127,.018,.069),smoothstep(-6,9,p.x));
     }
     if(act==2){air=float3(.042,.071,.105);fog=1-exp(-dist*.0057);}
+    if(zone==6){
+        float hazeHeight=exp(-max(0,p.y)*.17);
+        air=lerp(float3(.058,.091,.14),float3(.316,.074,.013),hazeHeight);
+        fog=1-exp(-dist*(.009+.019*hazeHeight));
+    }
+    if(zone==7){air=float3(.008,.014,.034);fog=1-exp(-dist*.0023);}
     radiance=lerp(radiance,air,fog);
-    if(act==0&&(effects&8))radiance=aerial(radiance,-v,dist,.76);
+    if(act==0&&zone!=6&&(effects&8))radiance=aerial(radiance,-v,dist,.76);
     float3 span=burstAt-p;
     [branch]if(burstFade>.001)radiance+=localVisibility(p,n,burstAt)*float3(1,.35,.05)*burstFade*18*
         (.17+.83*saturate(dot(n,span)*rsqrt(.01+dot(span,span))))/(1+dot(span,span));
     radiance*=lerp(1.0.xxx,float3(.093,.16,.24),night);
-    return float4(max(0,radiance),1);
+    return float4(max(0,radiance),id==4||passID==3?1:rough);
 }
 float4 BloomPS(Screen s):SV_Target{
     float3 c=0;
@@ -532,6 +575,7 @@ float4 PostPS(Screen s):SV_Target{
     float2 uv=s.uv;
     float3 c=scene.Sample(edgeLinear,float3(uv,outputEye)).rgb;
     [branch]if(passID<8.5)c=antialias(uv,c);
+    if(passID!=13)c=max(0,c+pathLight.SampleLevel(edgeLinear,float3(uv,0),0).rgb);
     if(passID==13)c=resolvedHDR.SampleLevel(edgeLinear,uv,0).rgb;
     else if(effects&32)c*=ambientVisibility(uv);
     float3 glow=bloom.Sample(edgeLinear,uv).rgb;
@@ -642,8 +686,13 @@ float4 SkinPS(ArtLit o):SV_Target{
     float3 refl=reflect(-v,n);
     float nv=saturate(dot(n,v));
     float3 key=act==0?float3(3.7,2.53,1.52):act==1?float3(.48,.53,.79):float3(2.22,3.09,4.75);
+    if(zone==6)key=float3(.82,1.14,1.56);
     float vis=passID==4?.72:shadow(p,n);
     float3 lit=(diffuse+ggx(n,v,sun,rough,f0))*saturate(dot(n,sun))*vis*key;
+    float wetFilm=act==1?saturate(n.y+.21)*smoothstep(.14,.7,scuff.r):0;
+    float weave=(role==0||role==5)?saturate(1-2*metal):0;
+    float skinTone=role==0?saturate((al.r-al.b)*4.6)*saturate((al.g-al.b)*6):0;
+    lit+=layered(n,v,sun,t,color,rough,metal,saturate(.33*metal+wetFilm),weave,skinTone,1)*(key*vis+.23);
     float3 sky=act==1?float3(.19,.26,.51):float3(.38,.51,.69);
     float4 incoming=indirect(p,n);
     lit+=diffuse*incoming.rgb*.88;
@@ -684,7 +733,7 @@ float4 SkinPS(ArtLit o):SV_Target{
     if(passID!=4&&role<2)lit=lerp(lit,float3(1.45,.18,.025)+nv*float3(1.1,.85,.084),night);
     lit+=glow+hurt*float3(.68,.083,.016)*(.22+1-nv);
     float3 air=act==0?haze(-v):act==1?float3(.048,.046,.115):float3(.031,.049,.105);
-    return float4(lerp(lit,air,1-exp(-length((o.lens?otherEye.xyz:eye)-p)*(act==1?.019:.0068))),1);
+    return float4(lerp(lit,air,1-exp(-length((o.lens?otherEye.xyz:eye)-p)*(act==1?.019:.0068))),rough);
 }
 
 // Original geometry and UVs in indexed, rigid instances. Share the paired
@@ -831,10 +880,12 @@ float4 StreetPS(StreetLit o):SV_Target{
     float sky=saturate(.53+.42*n.y);
     float nv=saturate(dot(n,v));
     float3 key=act==0?float3(3.96,2.32,1.19):act==1?float3(.29,.39,.74):float3(2.64,3.86,5.2);
+    if(zone==6)key=float3(.82,1.14,1.56);
     float3 hemi=act==1?float3(.109,.156,.314):float3(.28,.425,.62);
     float vis=1;
     [branch]if(farField==0)vis=shadow(p,n);
     float3 lit=diffuse*hemi*(sky+.236);
+    if(farField==0&&detailed>.5)lit+=layered(n,v,sun,t,pigment,rough,metal,act==1?.61:.15,0,0,.56)*key*vis;
     lit+=(diffuse+ggx(n,v,sun,rough,f0))*saturate(dot(n,sun))*key*vis;
     float3 env=lerp(.038.xxx,hemi*1.7,saturate(.48+.57*refl.y));
     if(farField==0){
@@ -878,7 +929,7 @@ float4 StreetPS(StreetLit o):SV_Target{
         if(kind==13)fog*=.76;
     }
     if(act==0&&(effects&8))lit=aerial(lit,-v,dist,.88);
-    return float4(max(0,lerp(lit+emit,air,fog))*(1-.865*night),1);
+    return float4(max(0,lerp(lit+emit,air,fog))*(1-.865*night),rough);
 }
 
 // The temporal passes run once per eye. Velocities point from the current
@@ -896,6 +947,7 @@ float2 oldUV(float4 projected,float2 uv){
 }
 float4 TemporalColorPS(Screen s):SV_Target{
     float3 c=scene.Load(int4(int2(s.p.xy),outputEye,0)).rgb;
+    c+=pathLight.SampleLevel(edgeLinear,float3(s.uv,0),0).rgb;
     if(effects&32)c*=ambientVisibility(s.uv);
     return float4(max(0,c),1);
 }

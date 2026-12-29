@@ -62,7 +62,9 @@ inline int query(const vector<std::wstring>& args){
     try{
         Launch launch(args);
         if(args[0]==L"sdk"){
-            auto body=sdk::describe(args,launch.settings,bindings);
+            bool orbital=false;
+            for(auto& a:args)if(a.starts_with(L"--contract="))orbital=Contract::read(a.substr(11))->orbital;
+            auto body=sdk::describe(args,launch.settings,orbital?evaBindings:bindings);
             if(args.size()==1||args[1]==L"describe"){
                 body.pop_back();
                 body+=R"(,"game":"Black Tide","gameTests":["combat.single-press","campaign","lighting","openxr"],"config":"games/black-tide/config/arsenal.ini"})";

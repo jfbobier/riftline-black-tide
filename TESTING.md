@@ -1,6 +1,38 @@
 # Black Tide verification
 
-## DLSS Quality preview
+## Black Tide Frontiers v0.8.0
+
+The game includes both five-stop contracts and the full campaign. The engine snapshot uses Riftline SDK 1.2.0. See the [lighting and physics guide](engine/TRANSPORT.md) for the tier controls and the [Frontiers guide](games/black-tide/Agent/Frontiers.md) for flight and contract replays.
+
+### What passed
+
+- The independent SDK and platform suites passed. Both repositories use the same 154 engine files.
+- The game self-test logged 137 passes. Both campaign replays reached the final stop. With 0.46 seconds of simulated reaction time, the pilot completed 75 stops in 67.9 simulated minutes. Each added contract passed a five-stop replay. Automated pilots do not establish how long a human playthrough takes.
+- Separate physics checks covered taking and throwing a case, shooting glass and a cylinder, retiring collision bodies, off-centre hits, a floating weapon and the foundry press. The flight checks exercised the two jets, handholds, braking and boost.
+- D3D12 Low and Ultra lighting checks passed, including the hidden-area mask. In the calibration scenes, zero pixels crossed the mismatch threshold when comparing instanced stereo to separate eye draws and when comparing full-detail visibility to the unculled view.
+- The OpenXR simulator submitted 32 stereo frames per run with a tracked controller and a shot. The station and market Ultra sessions recorded 64 inline DXR dispatches apiece, one per eye per frame.
+
+### Radeon 780M timings
+
+Each run used 800 × 880 pixels per eye. Timings cover measured GPU rendering samples. They exclude video encoding, streaming and headset compositing.
+
+| Location | Preset | GPU samples | Median | 95th percentile |
+| --- | --- | ---: | ---: | ---: |
+| Harrow Foundry | DX12 Low | 29 | 22.65 ms | 38.20 ms |
+| Calder Station | DX12 Ultra | 29 | 29.71 ms | 51.62 ms |
+| Kite Market | DX11 Low | 20 | 41.09 ms | 61.79 ms |
+| Kite Market | DX12 Low | 29 | 36.38 ms | 48.04 ms |
+| Kite Market | DX12 Ultra | 29 | 68.33 ms | 87.93 ms |
+
+A 100 Hz display has a 10 ms frame interval. All five medians exceed that interval on this device. These runs did not measure an RTX 5090, Apple Vision Pro, DLSS execution or a physical headset.
+
+### Reference lighting
+
+The [camera manifest](games/black-tide/Agent/reference-views.json) covers the upper city, Kite Market, the wreck, Harrow Foundry and Calder Station. Each view produced a game capture and a PBRT scene. The Falcor process could not load the NVIDIA CUDA driver in WSL. Strict mode reported the failure. Automatic mode used Mitsuba on the CPU for all five reference images at 320 × 180 and 32 samples per pixel. A repeat foundry baseline at 160 × 90 and eight samples gave zero change in the error metric.
+
+The [interactive report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Lighting.html) shows the captures and exposure-matched differences. The [reference package](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Reference-Checks.zip) contains the raw data. These simplified diffuse scenes omit some game geometry, effects and skies. They help locate differences in illumination but cannot establish visual quality on their own.
+
+## Earlier DLSS Quality checks
 
 The [DLSS test guide](engine/DLSS.md) separates input diagnostics from actual Super Resolution. The standalone math test checks two asymmetric projections, subpixel jitter, clip-space reprojection and history resets after a pose jump, section change or resize.
 

@@ -222,7 +222,9 @@ struct Set {
         float breathe=sinf(g.time*3.26f+d.seed)*.014f;
         float pitch=clamp(aim,-.57f,.58f)*(.32f+.68f*alert)+breathe+shock*.39f-d.hurt*1.38f;
         V spine={0,(bot?1.24f:1.15f-crouch*.247f),0};
-        Frame pivot=Frame{spine}.rotateX(pitch).rotateZ(shock*.17f).at(-spine);
+        V bend=job.dead?V{}:d.reaction.angle;
+        if(!job.dead)body.p.y-=d.reaction.leg*.36f;
+        Frame pivot=Frame{spine}.rotateX(pitch+bend.x).rotateY(bend.y).rotateZ(shock*.17f+bend.z).at(-spine);
         for(UINT j=0;j<base.bones;j++){
             bool upper=bot?(j!=1&&j<6):((j&&j<9)||j==15);
             Frame motion=upper?compose(pivot,keys[j]):keys[j];
@@ -391,6 +393,7 @@ struct Set {
         for(auto &drop:g.drops){
             V p=drop.pos+Y*(.059f*sinf(g.time*2.45f+j++));
             Frame a=facing(p,g.player.head.p-p).rotateY(-1.48f+.25f*sinf(g.time*1.67f));
+            if(drop.rigid)a=drop.frame;
             pose(drop.weapon==Machine?Automatic:Energy,a.at({0,0,.188f}));
         }
     }

@@ -1,0 +1,37 @@
+{
+  "gantry": {
+    "source": "overhead_crane.gltf",
+    "sha256": "a1ed11c117f76b5cc2cce7489feed3091d7120cdca78380c4ff65cf269e479e0",
+    "triangles": 6153
+  },
+  "hoist": {
+    "source": "overhead_crane.gltf",
+    "sha256": "a1ed11c117f76b5cc2cce7489feed3091d7120cdca78380c4ff65cf269e479e0",
+    "triangles": 2718
+  },
+  "press": {
+    "source": "drill_press_01.gltf",
+    "sha256": "36f27d2d25c748b9d6a7ecbad1603435c23d2b08e66a33daf6ed70b06a9f6e93",
+    "triangles": 3659
+  },
+  "array": {
+    "source": "iss.glb",
+    "sha256": "73c6a0c20157e3651556eadb4d40eef7c2ac7134c2db50f74cf95aacb043d8a7",
+    "triangles": 7078
+  },
+  "capsule": {
+    "source": "space-capsule.glb",
+    "sha256": "1cde8180938f7881deff4aa08521b12cae060b297808d8b76a365104366b9c84",
+    "triangles": 4277
+  },
+  "scope": {
+    "source": "space-telescope.glb",
+    "sha256": "b69e6731b451c07ff554f62dc482bef62fe7f00b986c222d4431adc2ee4732d0",
+    "triangles": 4576
+  },
+  "shuttle": {
+    "source": "cargo-shuttle.glb",
+    "sha256": "481aac0f8a08239825e1902ac2d8a504f84de73948b3931302a9c45d678eecec",
+    "triangles": 4617
+  }
+}

@@ -1,6 +1,6 @@
 # Riftline Black Tide
 
-**[Download Black Tide v0.7.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.7.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-SHA256.txt)
+**[Download Black Tide Frontiers v0.8.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.8.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-SHA256.txt)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -16,11 +16,34 @@ The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
-## Riftline SDK and DLSS Quality in v0.7.0
+## Lighting and physics in v0.8.0
 
-Black Tide builds on [Riftline SDK 1.0.0](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
+Squeeze the left grip near a cargo case or a cylinder, aim and release to throw it. A fast hit can stun a guard. Shoot glass to clear a firing lane or rupture a cylinder near enemies. Watch the working press in Harrow Foundry. In zero gravity, dropped guns and cargo drift. Directional hits bend a guard's torso and knees, and shots push hanging cloth.
 
-[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Riftline-Engine-SDK-1.0.0.zip)
+Use `--low` for the laptop. The **RTX Ultra** launchers for the campaign and both contracts request native DX12, ray queries, and a 100 Hz target. They use DLSS Quality if the optional NVIDIA runtime is present and adaptive resolution otherwise. The setting does not guarantee a frame rate. Read [hardware tiers and limitations](engine/TRANSPORT.md#hardware-tiers) and [the asset credits](CREDITS.md#frontiers-models).
+
+Download the [interactive lighting report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Lighting.html) or the [reference scenes](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Reference-Checks.zip) to inspect the two contracts and three campaign locations. The [agent guide](engine/TRANSPORT.md#agent-reference-workflow) explains how to render the [five representative views](games/black-tide/Agent/reference-views.json) and check regressions. Falcor is an offline tool. The game runs without Python and without a separate path tracer.
+
+The graphics and physics changes are original Riftline implementations. [The Forge](https://github.com/ConfettiFX/The-Forge) informed the GPU visibility and reflection passes. [Wicked Engine](https://github.com/turanszkij/WickedEngine) informed probe lighting, layered materials and volumetric scattering. [NVIDIA Falcor](https://github.com/NVIDIAGameWorks/Falcor) informed light selection and supplies the optional offline path tracer. The tool supports [falcorcomp](https://falcorcomp.readthedocs.io/en/stable/src/getting_started/installation.html) as a Falcor distribution and [Mitsuba 3](https://github.com/mitsuba-renderer/mitsuba3) for CPU reference rendering. [Jolt Physics](https://github.com/jrouwe/JoltPhysics) powers rigid bodies, joints and impulses. The material baker uses [meshoptimizer](https://github.com/zeux/meshoptimizer) and [trimesh](https://github.com/mikedh/trimesh). Each external tool retains its own license.
+
+## Frontiers contracts
+
+Frontiers adds two standalone five-stop contracts to the Windows package. Start **Ash Dividend** or **Tidal Lock** with its OpenXR or Desktop launcher in the game folder. Both run separately from the campaign save.
+
+* In **Ash Dividend**, trace Voss' weapons through Harrow Foundry. The crane carries a glowing ladle above the intake. Light from the presses and molten steel changes with each stroke and pour.
+* In **Tidal Lock**, find six missing crew on Calder Station. Point a controller and hold **Y** for left thrust or **B** for right thrust. Click the left stick to boost. Grip a yellow rail to stop and pull yourself along it. Squeeze both grips to brake in open space.
+
+| Harrow Foundry | Calder Station |
+| --- | --- |
+| ![Harrow Foundry with crane and molten steel](docs/ash-dividend.jpg) | ![Calder Station under two moons](docs/tidal-lock.jpg) |
+
+Read the [controls, SDK entry points and test commands](games/black-tide/Agent/Frontiers.md) and [model credits](CREDITS.md#frontiers-models). Riftline's squad AI now shares sightings, investigates noises, tries to flank under covering fire and checks for allies before shooting. [Furkan Baytak's Unreal AI system](https://github.com/FurkanBaytak/Unreal-Engine-5.4-EnemyAI-System) informed the patrol and interruption rules. [Blaž Čerpnjak's Unity opponent](https://github.com/blaz-cerpnjak/intelligent-opponent-shooter-game-unity) informed the investigation and lost-contact states. The implementation is original C++ with no imported assets or code from those projects.
+
+## Riftline SDK and DLSS Quality
+
+Black Tide builds on [Riftline SDK 1.2.0](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
+
+[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Riftline-Engine-SDK-1.2.0.zip)
 
 ### Optional DLSS Quality preview
 

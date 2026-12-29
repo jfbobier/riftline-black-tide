@@ -3,6 +3,8 @@
 #include "foundry.hpp"
 #include "timing.hpp"
 #include "graphics.hpp"
+#include "transport.hpp"
+#include "reference.hpp"
 #include "models.hpp"
 #include "materials.hpp"
 #include "lightfield.hpp"
@@ -56,6 +58,12 @@ struct Renderer:rift::Graphics {
     int cascadeLimit=0,probeQuality=0;
     bool latePaused=false;
     rift::Visibility visibility;
+    rift::MaterialBank coated;
+    rift::Transport transport;
+    rift::sdk::Options qualitySettings{};
+    vector<rift::LocalLight> candidates;
+    unsigned historyEye=0;
+    bool referenceMode=false;
     rift::PacketData packets,nextPackets;
     rift::radiance::Layers staticDepth;
     rift::StaticShadow shadowState[3];
@@ -358,6 +366,11 @@ struct Renderer:rift::Graphics {
     void begin(const Game &game,float aspect,float tanY,bool paused){
         rift::sdk::Span measure(rift::sdk::Stage::prepare);
         timing.begin(ctx.Get());
+        historyEye=0;
+        tex(28,nullptr);tex(29,nullptr);
+        if((game.smelter()||game.orbital())&&!coated.srv)
+            coated.load(device.Get(),ctx.Get(),root/"assets"/"expansion"/"maps.rmat");
+        tex(30,coated.srv.Get());
         if(timing.budget.changed){
             trace<<"Internal scale "<<timing.budget.fraction<<std::endl;
             timing.budget.changed=false;
@@ -383,6 +396,8 @@ struct Renderer:rift::Graphics {
         g.sun=norm({.295f-g.stop*.041f,.327f+g.zone*.025f,-1});
         if(game.act()==1)g.sun=norm({-.33f,.88f,.52f});
         if(game.act()==2)g.sun=norm({.79f,.34f,-.68f});
+        if(game.smelter()){g.zone=6;g.sun=norm({-.51f,.427f,-.62f});}
+        if(game.orbital()){g.zone=7;g.sun=norm({.92f,.36f,-.29f});}
         g.lightX=norm(cross(Y,g.sun));g.lightY=cross(g.sun,g.lightX);
         env.data.fit(game.player.head.p,g.lightX,g.lightY,sunSize,cascadeLimit==2||(!cascadeLimit&&low));
         env.data.quality=low?0:1;
@@ -393,15 +408,45 @@ struct Renderer:rift::Graphics {
         g.hit=game.damage*2.38f;g.block=game.block*4;
         g.flash=game.flash*16;g.muzzle=game.player.gun.pt({0,.027f,-game.barrel()});
         auto& grid=clustered.grid;
-        grid.clear();
+        candidates.clear();
+        auto queueLight=[&](rift::LocalLight lamp){candidates.push_back(lamp);};
+        if(game.smelter()){
+            namespace mill=places::expansion;
+            float t=game.time;
+            queueLight({mill::trolley(game)-Y*2.81f,6.8f,{13.f,2.6f,.27f},2});
+            for(float side:{-1.f,1.f}){
+                for(int i=0;i<3;i++){
+                    float strike=1-mill::piston(t,i+(side>0?1:0));
+                    queueLight({{side*4.16f,2.95f,-i*7.7f},6.1f,V{9.4f,1.8f,.22f}*(.46f+strike*strike),2});
+                }
+                queueLight({{side*4.62f,1.81f,-17.55f},7.7f,V{21.f,4.41f,.42f}*(.24f+mill::pour(t+side*1.7f)),2});
+                for(int j=0;j<5;++j)queueLight({{side*6.8f,4.11f,-26.f-j*8},7.4f,{6.8f,1.34f,.21f},2});
+            }
+        }
+        if(game.orbital()){
+            queueLight({{3.35f*cosf(game.time*.46f),3.9f,-6.f+3.f*sinf(game.time*.46f)},6.3f,{.42f,3.12f,5.91f},2});
+            for(int j=0;j<9;j++){
+                float u=.5f+.5f*sinf(game.time*.52f+j);
+                queueLight({{(j%2?1:-1)*3.31f,3.24f,-j*7.47f},7.f,
+                          lerp(V{.31f,1.2f,3.7f},V{4.4f,1.08f,.25f},u),2});
+            }
+        }
         for(const auto& lamp:emitters)
-            if((env.data.effects&rift::radiance::Area)||dot(lamp.halfU,lamp.halfU)==0)grid.add(lamp);
-        for(auto& bolt:game.bolts)grid.add({bolt.pos,3.1f,{2.3f,.15f,.029f},2});
+            if((env.data.effects&rift::radiance::Area)||dot(lamp.halfU,lamp.halfU)==0)queueLight(lamp);
+        for(auto& bolt:game.bolts)queueLight({bolt.pos,3.1f,{2.3f,.15f,.029f},2});
         for(auto& mark:game.impacts.marks)if(mark.age<.22f)
-            grid.add({mark.centre+mark.normal*.08f,1.52f,mark.color*(1-mark.age/.22f),2});
+            queueLight({mark.centre+mark.normal*.08f,1.52f,mark.color*(1-mark.age/.22f),2});
         for(auto& d:game.drones)if(d.enemy()&&d.awake&&d.line){
             float power=d.recoil>0?3.2f*d.recoil/.21f:d.next<.68f?1.5f:.43f;
-            grid.add({d.pos+Y*.18f+norm(game.player.head.p-d.pos)*.46f,3.5f,V{1,.063f,.014f}*power,2});
+            queueLight({d.pos+Y*.18f+norm(game.player.head.p-d.pos)*.46f,3.5f,V{1,.063f,.014f}*power,2});
+        }
+        if(g.flash>.01f)queueLight({g.muzzle,3.9f,{.14f,.62f,1.1f},3});
+        if(g.blastFade>0)queueLight({g.blast,6.5f,V{8,1.84f,.26f}*g.blastFade,3});
+        grid.choose(game.player.head.p,candidates,[&](V a,V b){return field.transmittance(a,b);});
+        if(qualitySettings.gi){
+            field.relight(grid,game.player.head.p,low?8:qualitySettings.ultra?2:4);
+            field.uploadBounce(device.Get(),ctx.Get());
+            tex(28,field.moving.Get());
         }
         clustered.bind(ctx.Get(),game.impacts);
         size_t visible=0;
@@ -472,7 +517,7 @@ struct Renderer:rift::Graphics {
         if(env.data.effects&rift::radiance::Particles){
             for(auto &s:game.sparks)if(s.hot&&births.size()<rift::radiance::Weather::maxSparks)
                 births.push_back({s.pos,s.age,s.velocity,game.plan.ground(s.pos)+.018f});
-            env.data.gravity=game.lowG()?1.3f:9.8f;
+            env.data.gravity=game.orbital()?0.f:game.lowG()?1.3f:9.8f;
             constants(0);
             weather.simulate(ctx.Get(),env,cb.Get(),roofs.srv.Get(),sampler[3].Get(),births,
                 game.act()==2?0:game.act()==1?(low?1100:3200):(low?520:1600));
@@ -710,6 +755,12 @@ struct Renderer:rift::Graphics {
         UINT outW=w,outH=h;w=width;h=height;
         cameraData(g,sample);g.gamma=gamma?1.f:0.f;
         env.data.slice=paired?eyeIndex++:0;env.apply(ctx.Get());constants(0);
+        tex(29,nullptr);ctx->OMSetRenderTargets(0,nullptr,nullptr);
+        float haze=g.zone==6?.019f:g.act==1?.012f:g.act==2?0.f:.0041f;
+        auto* lighting=transport.render(device.Get(),ctx.Get(),qualitySettings,scene.srv.Get(),depth.srv.Get(),
+            field.view.Get(),sampler[1].Get(),station.gpu.Get(),station.count,clustered.grid,
+            sample,g.sun,g.time,haze,lastScene,env.data.slice,historyEye++,w,h,captureAll||g.transfer>.4f);
+        tex(29,lighting);
         tex(26,nullptr);
         if(env.data.effects&rift::radiance::Occlusion){
             bind(occlusion.rtv.Get(),nullptr,w/2,h/2);
