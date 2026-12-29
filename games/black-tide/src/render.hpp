@@ -339,8 +339,8 @@ struct Renderer:rift::Graphics {
         std::array<V,streets::Count> sizes{};
         for(int k=0;k<streets::Count;k++)sizes[k]=city.parts[k].size;
         requested=game.index+1;
-        pending=std::async(std::launch::async,[sizes,index=requested,contract=game.project](){
-            Game section;section.project=contract;section.restore({index});Staging result;
+        pending=std::async(std::launch::async,[sizes,index=requested,contract=game.project,tuning=game.tuning](){
+            Game section;section.tuning=tuning;section.project=contract;section.restore({index});Staging result;
             streets::City buildings;
             for(int k=0;k<streets::Count;k++)buildings.parts[k].size=sizes[k];
             buildings.prepare(section);
@@ -404,6 +404,10 @@ struct Renderer:rift::Graphics {
         if(!(env.data.effects&rift::radiance::Shadows)){
             env.data.cascades[0]=env.data.cascades[env.data.count-1];env.data.count=1;
         }
+        auto skyState=rift::sdk::ambient::conditions(game.time,game.index*.81f);
+        bool outside=game.cityLife();
+        env.data.wind=outside?skyState.wind:V{};
+        env.data.precipitation=outside?skyState.rain:1.f;
         env.begin(device.Get(),ctx.Get(),g.sun.y);
         g.hit=game.damage*2.38f;g.block=game.block*4;
         g.flash=game.flash*16;g.muzzle=game.player.gun.pt({0,.027f,-game.barrel()});
@@ -431,6 +435,15 @@ struct Renderer:rift::Graphics {
                           lerp(V{.31f,1.2f,3.7f},V{4.4f,1.08f,.25f},u),2});
             }
         }
+        if(game.cityLife()&&game.act()==1)for(int j=0;j<2;j++){
+            float side=float(game.marketSide(j));
+            queueLight({{4.58f*side,2.34f,game.stallZ(j)},3.33f,V{2.6f,1.88f,1.24f}*(1-.8f*game.life.shutter[j]),2});
+        }
+        for(int j=0;j<game.robotCount();j++)if(j||game.orbital()){
+            float level=game.welding(j);V p=game.servicePoint(j);
+            if(level>.01f&&length(p-game.player.head.p)<13)queueLight({p,1.921f,V{.63f,2.65f,4.91f}*level,2});
+        }
+        if(game.trafficCount())queueLight({game.aircar(0,game.time).p,7.3f,{.55f,.94f,1.43f},1});
         for(const auto& lamp:emitters)
             if((env.data.effects&rift::radiance::Area)||dot(lamp.halfU,lamp.halfU)==0)queueLight(lamp);
         for(auto& bolt:game.bolts)queueLight({bolt.pos,3.1f,{2.3f,.15f,.029f},2});
@@ -520,7 +533,7 @@ struct Renderer:rift::Graphics {
             env.data.gravity=game.orbital()?0.f:game.lowG()?1.3f:9.8f;
             constants(0);
             weather.simulate(ctx.Get(),env,cb.Get(),roofs.srv.Get(),sampler[3].Get(),births,
-                game.act()==2?0:game.act()==1?(low?1100:3200):(low?520:1600));
+                game.act()==2||game.smelter()?0:game.act()==1?(low?1100:3200):(low?520:1600));
         }else weather.count=0;
 #ifdef RIFT_NATIVE12
         // Submit shared work immediately. Refresh poses and record the eyes

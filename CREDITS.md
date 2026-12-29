@@ -4,6 +4,18 @@
 
 The campaign, characters, dialogue, original procedural geometry, vector lettering, synthesis, music patterns, shaders, game and engine code are original work released under the [MIT license](LICENSE). The surface scans and Kenney recordings below are available under the [Creative Commons CC0 1.0 dedication](https://creativecommons.org/publicdomain/zero/1.0/). Thank you to the artists who made them available.
 
+## Market residents
+
+The three background characters and their walk and run animations come from Grab3D under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+| Model | Source |
+| --- | --- |
+| Produce seller | [Farmer Woman](https://grab3d.com/models/characters/farmer-woman/) |
+| Shift worker | [Construction Worker](https://grab3d.com/models/characters/construction-worker/) |
+| Customer | [Hiker](https://grab3d.com/models/characters/hiker/) |
+
+The [resident converter](games/black-tide/tools/BakeResidents.py) simplifies each skinned mesh, repacks the surface maps, resamples locomotion and authors breathing, reaching, protective and crouching poses. [Source digests](games/black-tide/assets/actors/residents.json) identify the rigged GLBs. The service robots, work loops, transaction and weather changes and their synthesized sounds are original to Riftline and Black Tide.
+
 ## Frontiers models
 
 The artists released these six models under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).

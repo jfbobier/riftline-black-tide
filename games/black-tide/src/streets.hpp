@@ -172,7 +172,9 @@ struct City {
                 for(int i=0;i<4;i++){
                     float z=2.66f-i*4.83f;
                     Kind shop=Kind(places::storefront(zone,stop,i,side));
-                    if(shop==Corner){
+                    if(game.tradingPost(i,side)){
+                        add(Tea,{s*(5.65f+.5f*parts[Tea].size.z),-.033f,z},a,1,float(i+zone));
+                    }else if(shop==Corner){
                         add(Bazaar,{s*5.88f,-.025f,z},a);
                     }else if(shop==Temple){
                         add(Portico,{s*5.73f,-.03f,z},a);
@@ -199,10 +201,7 @@ struct City {
             add(NeonTower,{15.8f,-9,-33},-.402f,.78f,1,true);
             add(Flats,{-15.f,-11,-33},.17f,1.23f,3,true);
             add(Needle,{20.13f,-12,-56},.67f,1.38f,1,true);
-            for(int j=0;j<5;j++){
-                Frame f=places::traffic(game,j);
-                objects.push_back({rigs::Joint::from(f),float(Taxi),float(j),1,1});
-            }
+
         }else if(game.act()==0){
             add(Needle,{1.85f,-31,-94},-.55f,.83f,0,true);
             add(Office,{-14,-21,-55},.4f,.984f,1,true);
@@ -236,6 +235,10 @@ struct City {
                     if(zone>=3)add(Console,{s*4.66f,.13f,-11.18f},a*.712f);
                 }
             }
+        }
+        for(int j=0;j<game.trafficCount();j++){
+            Frame f=game.aircar(j,game.time);
+            objects.push_back({rigs::Joint::from(f),float(Taxi),float(j%5),1,1});
         }
         dress(game);
         selectDetail(game,low);
@@ -296,6 +299,10 @@ inline void City::dress(const Game&g){
                 float z=2.66f-i*4.83f;
                 auto k=places::storefront(zone,g.slot(),i,side);
                 int variant=(zone+i+g.slot()+(side>0))%4;
+                if(g.tradingPost(i,side)){
+                    add(Teishoku,{s*5.21f,1.075f,z-.084f},yaw,.76f);
+                    continue;
+                }
                 if(k==Grocery){
                     add(Produce,{s*4.85f,.005f,z},yaw,.93f);
                 }else if(k==Warung){

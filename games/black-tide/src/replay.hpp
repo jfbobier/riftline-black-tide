@@ -96,6 +96,30 @@ inline int tests(){
         trace<<"PASS "<<what<<std::endl;
     };
     {
+        auto scene=std::make_unique<Game>();auto& g=*scene;
+        g.tuning.activity=true;g.effects=false;
+        g.restore({25});g.spawn();g.drones.clear();
+        auto advance=[&](float seconds){
+            for(int i=0;i<int(90*seconds);i++){g.time+=1/90.f;g.updateLife(1/90.f);}
+        };
+        expect(g.life.people.size()==4&&g.hostiles()==0,"Civilians are outside the hostile roster");
+        auto seed=g.random.seed;advance(7);
+        expect(g.life.sales>=2&&!g.life.warnings&&seed==g.random.seed,"Market trades without combat or combat RNG");
+        g.gunNoise({0,1,-58});
+        expect(!g.life.warnings,"Distant fire leaves stalls undisturbed");
+        auto& threat=g.add(Merc,{2.38f,1.36f,-2.83f},14,.48f);threat.awake=threat.line=true;
+        advance(.27f);
+        expect(g.life.warnings>0&&g.hostiles()==1,"A visible attacker interrupts a transaction");
+        g.gunNoise({1,1,-2});advance(2);
+        expect(g.life.shutter[0]>.98f&&g.life.people.front().mind.travel==1,"People take cover and close the shop");
+        g.drones.clear();advance(12);
+        expect(!g.life.shutter[0]&&!g.life.people.front().mind.travel,"Shop reopens after all clear");
+        g.restore({0});g.spawn();
+        expect(g.life.people.empty()&&g.trafficCount()>0&&length(g.aircar(0,0).p-g.aircar(0,1).p)>4,"Upper city traffic moves independently");
+        g.tuning.activity=false;g.restore({25});g.spawn();
+        expect(!g.robotCount()&&!g.trafficCount()&&g.life.people.empty(),"Background activity can be disabled");
+    }
+    {
         Game station;station.effects=false;
         station.project=Contract::read(root/"contracts"/"tidal-lock.rift");
         station.restore({50});station.spawn();station.drones.clear();

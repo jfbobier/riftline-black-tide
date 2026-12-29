@@ -80,7 +80,7 @@ static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<con
     UINT w=fast?1280:1920,h=fast?720:1080;
     r.captureAll=true;
     r.desktop(nullptr,w,h);float a=float(w)/h;
-    Game g;
+    Game g;g.tuning=r.qualitySettings;
     auto frame=[&](float yawRad,float tilt,string name,bool showMap=false){
         auto p=mousePilot(yawRad,tilt,g.time);
         g.update(1.f/90,p);
@@ -441,13 +441,118 @@ static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
     if(still)r.timing.budget.enabled=false;
     r.setup(fast);
     if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
+    if(still&&has(L"--life")){
+        Game a;a.tuning=settings.effective;
+        r.captureAll=true;
+        constexpr UINT w=1280,h=720;
+        float aspect=float(w)/h;
+        r.desktop(nullptr,w,h);
+        auto setup=[&](int k){
+            a.time=0;a.restore({k});a.spawn();a.drones.clear();
+            a.player=mousePilot(0,0,0);a.sounds.clear();
+        };
+        auto view=[&](const char* label,V eye,V target){
+            a.player.head=facing(eye,eye-target);a.player.tracked=false;
+            r.begin(a,aspect,.515f,false);
+            r.interfaceVB.count=r.gun.count=0;r.figures.weapons.clear();
+            r.render(perspective(a.player.head,aspect,.515f),r.monitor.rtv.Get(),w,h);
+            r.timing.end(r.ctx.Get());r.capture(r.monitor.tex.Get(),out/(string(label)+".bmp"));
+            trace<<label<<" t "<<a.time<<" sales "<<a.life.sales<<" alerts "<<a.life.warnings
+                 <<" bodies "<<a.life.people.size()<<std::endl;
+        };
+        auto advance=[&](float seconds){
+            for(int i=0;i<int(seconds*90+.5f);i++){
+                a.time+=1/90.f;a.updateLife(1/90.f);
+            }
+        };
+        if(has(L"--life-clip")){
+            constexpr int fps=24,frames=20*fps;
+            auto soundBank=std::make_unique<Sound>();
+            auto& fx=*soundBank;
+            for(int i=0;i<Sound::count;i++)fx.synth(i);
+            fx.atmospheres();
+            vector<float> mixdown(20*Sound::rate*2);
+            for(int n=0;n<frames;n++){
+                int first=n*Sound::rate/fps,last=(n+1)*Sound::rate/fps;
+                int cut=n<4*fps?0:n<7*fps?1:n<10*fps?2:n<16*fps?3:4;
+                if(n==0)setup(0);
+                if(n==4*fps)setup(25);
+                if(n==7*fps)a.time=0;
+                if(n==10*fps)setup(25);
+                if(n==16*fps){a.project=Contract::read(root/"contracts"/"tidal-lock.rift");setup(50);}
+                if(n==14*fps){
+                    auto& foe=a.add(Merc,{2.32f,1.36f,-2.66f},14,.48f);
+                    foe.line=foe.awake=true;
+                }
+                if(n==14*fps+6){a.gunNoise({2,1.4f,-2.81f});a.localSound(Cue::Enemy,{2,1.4f,-2.81f},.59f);}
+                for(int k=0;k<5;k++){
+                    a.time+=1.f/(fps*5);
+                    a.updateLife(1.f/(fps*5));
+                    if(a.physics)a.physics->step(1.f/(fps*5));
+                    a.advanceStage(1.f/(fps*5));
+                }
+                float t=n/float(fps);
+                char file[24];sprintf_s(file,"Life%04d",n);
+                switch(cut){
+                case 0:view(file,{0,1.65f,-.34f*t},{0,6.12f,-14});break;
+                case 1:view(file,{1.82f,.63f,-3.17f},{3.57f,.14f,-4.74f});break;
+                case 2:view(file,{-1.16f,2.19f,-9.44f},{-3.71f,2.33f,-10.9f});break;
+                case 3:view(file,{1.55f+.083f*(t-10),1.51f,-1.74f},{4.62f,1.26f,-2.17f});break;
+                default:view(file,{0,1.65f,-.3f*(t-16)},{0,5.27f,-12});break;
+                }
+                for(int k=first;k<last;k++){
+                    float pos=k/float(Sound::rate);
+                    float fade=sat(min(pos,20-pos)*2);
+                    float value=fx.bank[Sound::count+a.act()][k]*.68f*fade;
+                    mixdown[2*k]+=value;mixdown[2*k+1]+=value;
+                }
+                for(auto event:a.sounds){
+                    auto& pcm=fx.bank[int(event.id)];
+                    for(int k=0;k<int(pcm.size())&&first+k<20*Sound::rate;k++){
+                        float value=pcm[k]*event.gain;
+                        mixdown[2*(first+k)]+=value*sqrtf(.5f-.5f*event.pan);
+                        mixdown[2*(first+k)+1]+=value*sqrtf(.5f+.5f*event.pan);
+                    }
+                }
+                a.sounds.clear();
+            }
+            std::ofstream audioFile(out/"Life.s16le",std::ios::binary);
+            for(float sample:mixdown){
+                int16_t v=int16_t(clamp(sample*1.45f,-32767.f,32767.f));
+                audioFile.write((const char*)&v,2);
+            }
+            return 0;
+        }
+        setup(25);
+        auto market=[&](const char* label){view(label,{1.86f,1.51f,-1.74f},{4.62f,1.26f,-2.17f});};
+        market("MarketOpen");advance(2.71f);market("MarketTrade");
+        view("Cleaning",{1.13f,.93f,-2.66f},{3.59f,.39f,-5.13f});
+        auto& intruder=a.add(Merc,{2.38f,1.36f,-2.83f},14,.48f);intruder.awake=intruder.line=true;
+        advance(.26f);market("MarketAlert");
+        a.gunNoise({1,1.55f,-1.8f});advance(.39f);market("MarketEscape");
+        advance(1.1f);market("MarketClosed");
+        a.drones.clear();advance(11);market("MarketReturn");
+        a.time=.66f;view("Repairs",{-.83f,2.11f,-8.82f},{-3.71f,2.33f,-10.9f});
+        setup(0);
+        for(int i=0;i<2;i++){
+            a.time=.89f+i*1.23f;
+            view(i?"TrafficB":"TrafficA",{0,1.65f,0},{0,6.7f,-14});
+        }
+        a.project=Contract::read(root/"contracts"/"tidal-lock.rift");
+        setup(50);
+        for(int i=0;i<2;i++){
+            a.time=1.02f+i*1.11f;
+            view(i?"OrbitB":"OrbitA",{0,1.65f,0},{0,4.6f,-12});
+        }
+        return 0;
+    }
     if(still&&has(L"--reference")){
         int stop=1;
         for(auto& a:args)if(a.starts_with(L"--stop="))stop=std::stoi(a.substr(7));
         if(stop<1||stop>(project?5:75))throw std::invalid_argument("Reference stop outside contract");
         Game level;level.project=project;level.tuning=settings.effective;
         level.restore({(project?project->base:0)+stop-1});level.spawn();
-        level.drones.clear();level.time=1.18f;level.player=mousePilot(0,0,level.time);level.placeHands();
+        level.drones.clear();level.life.people.clear();level.time=1.18f;level.player=mousePilot(0,0,level.time);level.placeHands();
         r.captureAll=true;
         constexpr UINT w=960,h=540;
         r.desktop(nullptr,w,h);

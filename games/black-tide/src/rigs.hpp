@@ -9,7 +9,7 @@
 // The converter retains indexed triangles, authored UVs and four bone influences.
 // One palette per instance, shared by the shadow pass, reflections and both eyes.
 namespace rigs {
-enum Model { Trooper, Automaton, Sidearm, Automatic, Energy, Glove, Walker, Count };
+enum Model { Trooper, Automaton, Sidearm, Automatic, Energy, Glove, Walker, Grower, Mechanic, Courier, Count };
 struct Row {float a,b,c,d;};
 struct Joint {
     Row x,y,z;
@@ -58,7 +58,7 @@ inline void loadMap(gpu::Device*d,gpu::DeviceContext*c,const fs::path&file,ComPt
 }
 struct Set {
     Geometry meshes[Count];
-    ComPtr<gpu::ShaderResourceView> materials[12][2];
+    ComPtr<gpu::ShaderResourceView> materials[16][2];
     ComPtr<gpu::VertexShader> vs;
     ComPtr<gpu::PixelShader> ps;
     ComPtr<gpu::Buffer> constants;
@@ -83,10 +83,15 @@ struct Set {
         auto bad=[](){throw std::runtime_error("Missing or invalid assets/actors/models.rig");};
         auto read=[&](void*where,size_t n){if(!f.read(static_cast<char*>(where),n))bad();};
         auto number=[&](){UINT n;read(&n,4);return n;};
-        if(number()!=0x32474952||number()!=Count)bad();
+        if(number()!=0x32474952||number()!=Grower)bad();
         UINT total=0;
         int model=0;
         for(auto &g:meshes){
+            if(model==Grower){
+                f.close();f.open(folder/"residents.rig",std::ios::binary);
+                if(!f||number()!=0x32474952||number()!=Count-Grower)
+                    throw std::runtime_error("Missing or invalid assets/actors/residents.rig");
+            }
             UINT nv=number(),ni=number(),ng=number(),nc=number();
             if(!nv||nv>500000||!ni||ni>3000000||!ng||ng>64||nc>32||nc<(model<2?5u:1u))bad();
             auto buffer=[&](gpu::Buffer**dst,UINT bytes,UINT flags){
@@ -107,7 +112,7 @@ struct Set {
             total+=ni/3;
             g.spans.resize(ng);g.clips.resize(nc);
             UINT left=ni;
-            for(auto&s:g.spans){s={number(),number()};if(s.texture>12||s.count>left)bad();left-=s.count;}
+            for(auto&s:g.spans){s={number(),number()};if(s.texture>15||s.count>left)bad();left-=s.count;}
             if(left)bad();
             UINT expected=0;
             for(auto&clip:g.clips){
@@ -123,14 +128,15 @@ struct Set {
                     clip.data.clear();clip.data.shrink_to_fit();
                 }
             }
+            if(model>=Grower&&(expected!=24||nc!=6))bad();
             model++;
         }
         BitmapLibrary gdiplus;
-        for(int i=0;i<12;i++)for(int k=0;k<2;k++){
+        for(int i=0;i<16;i++)if(i!=12)for(int k=0;k<2;k++){
             fs::path file=folder/(std::to_string(i)+(k?"s.png":"c.jpg"));
             loadMap(d,c,file,materials[i][k]);
         }
-        trace<<"Model pack "<<total<<" triangles, 7 rigs, 12 material sets"<<std::endl;
+        trace<<"Model pack "<<total<<" triangles, 10 rigs, 15 material sets"<<std::endl;
     }
     Palette& pose(Model m,Frame space,UINT clip=0,float t=0,bool held=false,float blend=0,float hurt=0,float charge=0,float falling=0){
         auto& list=held?weapons:actors;
@@ -182,7 +188,7 @@ struct Set {
             for(auto s:g.spans){
                 if(!depthOnly){
                     gpu::ShaderResourceView* maps[2]={nullptr,nullptr};
-                    if(s.texture<12)for(int k=0;k<2;k++)maps[k]=materials[s.texture][k].Get();
+                    if(s.texture!=12)for(int k=0;k<2;k++)maps[k]=materials[s.texture][k].Get();
                     c->PSSetShaderResources(9,2,maps);
                 }
                 if(commands){c->DrawIndexedInstancedIndirect(commands,arg);arg+=20;}
@@ -372,7 +378,43 @@ struct Set {
             for(size_t i=base;i<min(base+6,batch.size());i++)animate(g,batch[i]);
         });
     }
+    void residents(const Game& g){
+        namespace live=rift::sdk::ambient;
+        for(auto& r:g.life.people){
+            if(length(g.player.head.p-r.home)>(g.tuning.low?16.f:25.f))continue;
+            auto& w=r.mind;
+            float u=g.trade(r.stall),idle=g.time*.245f+r.seed;
+            float reach=r.clerk?live::window(u,.13f,.37f,.49f,.66f):live::window(u,.34f,.47f,.57f,.8f);
+            float run=live::window(w.travel,0,.24f,.68f,1);
+            bool back=w.state==live::Activity::Return;
+            float crouch=live::smooth((w.travel-.64f)/.36f);
+            V f=r.clerk?Z:-Z;
+            V turn=norm(route::flat(w.danger-r.home));
+            if(length(turn)<.5f)turn=X*(-copysignf(1.f,r.home.x));
+            float yaw=atan2f(f.x,f.z);
+            auto face=[&](V target,float amount){
+                float delta=atan2f(target.x,target.z)-yaw;
+                yaw+=atan2f(sinf(delta),cosf(delta))*amount;
+            };
+            face(turn,w.fear*.81f);
+            face(back?f:-f,run);
+            Frame base=Frame{r.here()}.rotateY(yaw);
+            Model model=Model(int(Grower)+r.skin);
+            auto& clips=meshes[model].clips;
+            actors.push_back({model,{}});
+            auto& pal=actors.back().pose;pal.role=float(model);
+            for(UINT k=0;k<24;k++){
+                auto sample=[&](int clip){return clips[clip].sample(k,idle,true);};
+                auto work=mix(sample(0),sample(1),reach);
+                auto brace=mix(sample(2),sample(3),crouch);
+                auto q=mix(work,brace,max(w.fear,crouch));
+                if(run>0)q=mix(q,clips[back?5:4].sample(k,r.steps/(back?1.22f:2.13f)+r.seed,true),run);
+                pal.joint[k]=Joint::from(compose(base,q));
+            }
+        }
+    }
     void assemble(Mesh&m,const Game&g){
+        residents(g);
         for(auto& q:batch)character(m,g,q);
         for(auto &d:g.drones){
             if(d.kind==Rig){

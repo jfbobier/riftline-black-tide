@@ -1,0 +1,17 @@
+{
+  "farmer-woman": {
+    "sha256": "df055742bed19ab308a2a1492de3001ec6dd6cf01b6422858a2b47ac7ea3ebce",
+    "url": "https://grab3d.com/models/characters/farmer-woman/",
+    "license": "CC0-1.0"
+  },
+  "construction-worker": {
+    "sha256": "4f0a51d4d1108c5b3d70be25be97bce18984a9e0923dc6feb1ec3d63c4154b81",
+    "url": "https://grab3d.com/models/characters/construction-worker/",
+    "license": "CC0-1.0"
+  },
+  "hiker": {
+    "sha256": "1235034c1d7224aeba9a51fe528bf80a19cd37ba67a8897a4a07d8781b96fbb1",
+    "url": "https://grab3d.com/models/characters/hiker/",
+    "license": "CC0-1.0"
+  }
+}

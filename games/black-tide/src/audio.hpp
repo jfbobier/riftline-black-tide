@@ -59,6 +59,17 @@ struct Sound {
             auto pop=[&](float at){return t<at?0.f:expf(-(t-at)*75);};
             float val=0;
             switch(Cue(k)){
+            case Cue::Flyby:
+                val=(tone(123,-41)*.094f+tone(388,-147)*.021f+.63f*bass+.186f*noise)
+                   *expf(-9.2f*(t-.54f)*(t-.54f))*sat(t*12);break;
+            case Cue::Servo:
+                val=(.077f*tone(515,346)+noise*.18f)*sat(t*23)*tail(6)
+                   +(.038f*tone(1282)+white*.093f)*(pop(.14f)+pop(.28f));break;
+            case Cue::Till:
+                val=.125f*tone(1431)*tail(22)+.16f*tone(1911)*pop(.093f)+.17f*noise*pop(.21f);break;
+            case Cue::Shutter:
+                val=(t<.81f?(.087f*noise+.22f*bass+.037f*tone(114,-19))*(1+.36f*tone(23))*sat(t*10):0)
+                    +(.45f*noise+.14f*tone(82))*pop(.809f);break;
             case Cue::Foot:
                 val=(.33f*noise+.094f*tone(106,-185))*tail(28)+.091f*white*pop(.05f);break;
             case Cue::Boot:

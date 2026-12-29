@@ -6,9 +6,10 @@
 #include "floor.hpp"
 #include <sdk/jobs.hpp>
 #include <sdk/dynamics.hpp>
+#include <sdk/ambient.hpp>
 #include "focus.hpp"
 
-enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Count };
+enum class Cue { Shot, Hit, Kill, Alert, Enemy, Damage, Block, Reload, Ready, Clear, Fail, Warden, Lightgun, Foot, Boot, Magnet, TimeIn, TimeOut, Knuckle, Jet, Grapple, Pop, Cash, Flyby, Servo, Till, Shutter, Count };
 enum class Phase { Standby, Battle, Transit, Choice, Won, Lost };
 enum Kind { Scout, Tank, Dart, Sniper, Merc, Android, Torpedo, Cargo, Mine, Panel, Fuse, Lock, Rig };
 #include "controls.hpp"
@@ -110,6 +111,7 @@ struct Game:Record,rift::sdk::WorldServices {
 #include "squad.hpp"
 #include "eva.hpp"
 #include "interactions.hpp"
+#include "life.hpp"
     void openWorld(){
         routes=kinetics::buildRoutes(plan);
         if(effects)physics=kinetics::makeWorld(plan,lowG());
@@ -170,7 +172,7 @@ struct Game:Record,rift::sdk::WorldServices {
         random.seed=77119+index*519;
         phase=index==story::count?Phase::Won:Phase::Standby;
         steering={};commandClock={};drift={};for(auto& memory:reports)memory={};
-        flankOrders=heldShots=coverOrders=0;clearWorld();items.clear();sheets.clear();handItem=0;
+        flankOrders=heldShots=coverOrders=0;clearWorld();life={};items.clear();sheets.clear();handItem=0;
         if(project){auto district=project->district(slot());plan.build(index,&district);}
         else plan.build(index);
         secured=onSite=alarmed=jammed=squad[0]=squad[1]=squad[2]=false;
@@ -291,7 +293,7 @@ struct Game:Record,rift::sdk::WorldServices {
     }
     V boss()const{return {2.12f*sinf(stage*.48f),2.55f+.52f*sinf(stage*1.28f),-plan.bay-11.38f+.63f*cosf(stage*.83f)};}
     void spawn(){
-        openWorld();
+        openWorld();openShops();
         phase=Phase::Battle;stage=emit=scan=feedback=0;spawned=chain=0;
         drones.clear();bolts.clear();sequence.clear();sound(Cue::Ready);
         // Every infantryman is present from entry. A call for help wakes
@@ -446,7 +448,7 @@ struct Game:Record,rift::sdk::WorldServices {
         if(physics&&w!=Prism&&!panel&&plan.sight(player.head.p,player.gun.p))
             physics->burst(player.gun.pt({.04f,.041f,-.11f}),player.gun.x*1.82f+Y*1.12f+player.gun.z*.28f,1,0);
         auto& gun=arsenal.guns[w];
-        shots++;sinceShot=0;cooldown=panel?.16f:gun.interval;
+        gunNoise(aim.p);shots++;sinceShot=0;cooldown=panel?.16f:gun.interval;
         flash=gun.flash;pulse=gun.pulse;
         if(w!=Prism||ammo%4==0)sound(w==Warden?Cue::Warden:w==Machine?Cue::Shot:Cue::Lightgun);
         V impact=aim.p-aim.z*dist;
@@ -508,7 +510,7 @@ struct Game:Record,rift::sdk::WorldServices {
             V off=d.kind==Merc?normal*.19f:X*.095f;
             for(int s:{-1,1})bolts.push_back({from, norm(normal+off*float(s)+X*(s*.05f))*speed,power/2});
         }
-        localSound(Cue::Enemy,from);
+        gunNoise(from);localSound(Cue::Enemy,from);
     }
     void deployIncoming(){
         bool protect=job()==story::Convoy;
@@ -983,6 +985,7 @@ struct Game:Record,rift::sdk::WorldServices {
                 break;
             }
             case StageId::effects:{
+                updateLife(world);
                 for(auto &s:sparks){
                     // Hot particles keep their birth state. WeatherCS evaluates their trajectories.
                     if(s.hot){s.age+=world;s.life=max(0.f,s.life-world);continue;}

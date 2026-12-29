@@ -2,7 +2,7 @@
 
 Use [the engine API](../../../engine/Agent/API.json) for common types. Run `rift sdk describe input --json` in the game root for the bindings compiled into the client. The [test recipes](../../../engine/Agent/Recipes/checks.md) include simulation, lighting, OpenXR, tuning and capture commands.
 
-See [Frontiers](Frontiers.md) for the foundry, station, Zero-G controls and squad coordination.
+See [City Life](Activity.md) for market residents, service robots, traffic, weather and capture commands. [Frontiers](Frontiers.md) covers the foundry, station, Zero-G controls and squad coordination.
 
 | Task | Start here |
 | --- | --- |
@@ -10,6 +10,7 @@ See [Frontiers](Frontiers.md) for the foundry, station, Zero-G controls and squa
 | Change weapon rate, flash, pulse, walking speed or Reflex time scale | [arsenal.ini](../config/arsenal.ini) |
 | Change NPC intent, steering or combat | [game.hpp](../src/game.hpp) and [abilities.hpp](../src/abilities.hpp) |
 | Update a mission layout | [contracts](../contracts/) and [inspection](../src/inspect.hpp) |
+| Tune civilian reactions or maintenance routes | [life.hpp](../src/life.hpp) and [citylife.hpp](../src/citylife.hpp) |
 | Update animation or the drawn weapon | [rigs.hpp](../src/rigs.hpp) and [models.hpp](../src/models.hpp) |
 | Change reload or test behavior | [agent.hpp](../src/agent.hpp) |
 | Change rendering, stereo or a backend | [render.hpp](../src/render.hpp) and [main.cpp](../src/main.cpp) |

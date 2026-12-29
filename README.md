@@ -1,6 +1,6 @@
 # Riftline Black Tide
 
-**[Download Black Tide Frontiers v0.8.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.8.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Black-Tide-v0.8.0-SHA256.txt)
+**[Download Black Tide City Life v0.9.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.9.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-SHA256.txt)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -15,6 +15,12 @@ Shoot into the wall behind a patrol, step sideways and recall the rounds through
 The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom C++20 Riftline Engine with native OpenXR and a mouse and keyboard mode. The game and engine code use the [MIT license](LICENSE). See the [asset credits](CREDITS.md) and [third-party notices](THIRD-PARTY.md) for the included art, audio and dependencies.
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
+
+## City Life in v0.9.0
+
+[Download the 20-second in-engine demo](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Black-Tide-v0.9.0-City-Life.mp4) or start **Visit Kite Market - OpenXR.cmd** or **Visit Kite Market - Desktop.cmd**. Look for two trading counters in the lower city. Sellers pass packages to customers, react to visible threats and nearby gunfire, close up and return after the lane falls quiet. These civilians are outside the target roster. On the upper streets, listen for air traffic, watch gusts push the rain and follow the maintenance machines. The station has its own repair crews and moving rock fragments beyond the hull.
+
+See [the activity guide](games/black-tide/Agent/Activity.md) for the scene checks, [SDK 1.3.0](engine/SDK.md#background-activity) for the shared routines and [credits](CREDITS.md#market-residents) for the models. Pass `--no-activity` to disable the background cast, service robots, traffic and meteor passes.
 
 ## Lighting and physics in v0.8.0
 
@@ -41,9 +47,9 @@ Read the [controls, SDK entry points and test commands](games/black-tide/Agent/F
 
 ## Riftline SDK and DLSS Quality
 
-Black Tide builds on [Riftline SDK 1.2.0](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
+Black Tide builds on [Riftline SDK](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
 
-[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.8.0/Riftline-Engine-SDK-1.2.0.zip)
+[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.9.0/Riftline-Engine-SDK-1.3.0.zip)
 
 ### Optional DLSS Quality preview
 

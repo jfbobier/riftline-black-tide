@@ -90,10 +90,13 @@ void beacon(Mesh&m,V p,int design,M lamp){
     m.f={};
 }
 
+#include "citylife.hpp"
 void front(Mesh&m,const Game&g,int i,int side){
     int zone=g.mission()%5;
     float s=float(side),z=2.66f-4.83f*i;
-    int k=storefront(zone,g.slot(),i,side);
+    bool occupied=g.tradingPost(i,side);
+    int k=occupied?0:storefront(zone,g.slot(),i,side);
+    if(occupied)counter(m,side,z);
     Frame a=Frame{{s*6.77f,0,z}}.rotateY(-s*pi*.5f);
     M hues[]={tangerine,aqua,rose,orchid,mint};
     M c=hues[(i+zone+(s>0?1:0))%5];
@@ -164,13 +167,6 @@ void front(Mesh&m,const Game&g,int i,int side){
     m.f={};
     if(i==1||i==3)beacon(m,{s*4.42f,4.54f+.49f*((i+zone+side+2)%2),z+1.96f},
                             k==1?0:(i+zone+(side>0))%3,c);
-}
-Frame traffic(const Game&g,int j){
-    float x=fmodf(g.time*(4.26f+j*.7f)+j*13.573f+g.index*1.72f,41.f)-20.5f;
-    float y=(g.plan.sky?12.63f:7.63f)+(j%3)*1.42f+.27f*sinf(g.time+j);
-    float z=-18.32f-j*2.71f;
-    if(!j){x=fmodf(g.time*5.1f+g.slot()*6.5f+4,25)-12.5f;y=6.21f+.18f*sinf(g.time);z=-11.82f;}
-    return Frame{{j%2?-x:x,y,z}}.rotateY(j%2?-1.323f:1.326f).rotateZ(.081f*sinf(g.time+j));
 }
 void market(Mesh&m,const Game&g){
     int zone=g.mission()%5;
@@ -399,9 +395,12 @@ void dynamic(Mesh&m,const Game&g){
     wayfinding(m,g);
     if(g.smelter())expansion::machinery(m,g);
     if(g.orbital())expansion::orbitalMotion(m,g);
-    if(g.act()==1){
-        for(int j=0;j<5;j++){
-            m.f=traffic(g,j);
+    service(m,g);
+    if(g.streetLife()&&g.act()==2)meteors(m,g);
+    if(g.cityLife()&&g.act()==1)tradeGoods(m,g);
+    if(g.trafficCount()){
+        for(int j=0;j<g.trafficCount();j++){
+            m.f=g.aircar(j,g.time);
             for(float s:{-1.f,1.f}){
                 m.box({.71f*s,.58f,2.044f},{.375f,.1f,.172f},milk);
                 m.box({s*.931f,.492f,.103f},{.173f,.257f,2.74f},black);
@@ -411,7 +410,14 @@ void dynamic(Mesh&m,const Game&g){
                 m.box({.67f*s,.604f,-2.01f},{.49f,.081f,.23f},rose);
                 m.box({s*1.022f,.426f,0},{.04f,.062f,2.32f},j%2?rose:aqua);
             }
-            m.plate({0,1.266f,-.294f},{.61f,.158f,.481f},.079f,j%2?milk:tangerine);
+            if(j<2){
+                float flare=.51f+.18f*sinf(g.time*7+j);
+                for(float a:{-1.f,1.f}){
+                    m.tube({a*.76f,.37f,-1.46f},{a*.76f,.37f,-1.72f},.132f,iron,8);
+                    m.tube({a*.76f,.37f,-1.72f},{a*.76f,.37f,-1.73f},.093f,M(0x63bcff,Lamp,6*flare),8);
+                }
+            }
+            m.plate({0,1.266f,-.294f} ,{.61f,.158f,.481f},.079f,j%2?milk:tangerine);
         }
         m.f={};
     }

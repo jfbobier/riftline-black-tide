@@ -232,14 +232,20 @@ float4 SkyPS(Screen s):SV_Target{
     if(act==2)return float4(starfield(d),1);
     if(act==1){
         float3 horizon=float3(.045,.092,.201)+float3(.143,.024,.073)*saturate(d.x+.2);
-        return float4(lerp(horizon,float3(.006,.009,.034),smoothstep(-.23,.75,d.y)),1);
+        float2 along=d.xz*(.1/max(.071,d.y+.1))+time*float2(.004,.0016);
+        float4 clouds=textureMap.SampleLevel(repeatLinear,along,1);
+        float veil=smoothstep(.29,.74,clouds.r*.64+.36*clouds.g);
+        float3 reflected=float3(.087,.034,.082)*veil*precipitation;
+        return float4(lerp(horizon,float3(.006,.009,.034),smoothstep(-.23,.75,d.y))+reflected,1);
     }
     float elev=max(d.y+.13,.048);
-    float2 uv=d.xz*(.115/elev)+float2(.00087*time,0);
+    float2 uv=d.xz*(.115/elev)+float2(.0047*time,.0011*time);
     float4 n=textureMap.Sample(repeatLinear,uv);
-    float4 k=textureMap.Sample(repeatLinear,uv*2.83+float2(.02,.00043*time));
+    float4 k=textureMap.Sample(repeatLinear,uv*2.83+float2(.02-.0021*time,.0033*time));
     float cloud=smoothstep(.245,.69,n.r*.72+k.r*.28);
     float3 sky=lerp(float3(.049,.10,.142),float3(.4,.441,.483),cloud);
+    sky+=float3(.48,.33,.19)*saturate(dot(d,sun))*smoothstep(.14,.63,cloud)*(1-cloud);
+    sky*=1.13-.18*precipitation;
     float3 c=lerp(haze(d),sky,smoothstep(-.09,.71,d.y)*((effects&8)?.49:.92));
     float q=max(0,dot(d,sun));
     c+=float3(1,.61,.32)*(pow(q,95)*1.85+pow(q,1100)*4+smoothstep(.99961,.99983,q)*18);
@@ -672,6 +678,7 @@ float4 SkinPS(ArtLit o):SV_Target{
         metal=max(.49,metal);rough-=.085;
     }else if(role==3){al=al*1.21+.032;metal=max(metal,.39);}
     else if(role==5){al=lerp(al,grey*float3(.85,1,1.15),.75)*1.29+.01;rough=max(.5,rough);}
+    if(role>=7){metal=min(metal,.08);rough=max(.51,rough);al*=1.14;}
     al*=o.tint.rgb;
     glow+=o.tint.a*o.tint.rgb*float3(3.25,.65,2.02);
     float speckle=grain.r-.5;
@@ -690,8 +697,8 @@ float4 SkinPS(ArtLit o):SV_Target{
     float vis=passID==4?.72:shadow(p,n);
     float3 lit=(diffuse+ggx(n,v,sun,rough,f0))*saturate(dot(n,sun))*vis*key;
     float wetFilm=act==1?saturate(n.y+.21)*smoothstep(.14,.7,scuff.r):0;
-    float weave=(role==0||role==5)?saturate(1-2*metal):0;
-    float skinTone=role==0?saturate((al.r-al.b)*4.6)*saturate((al.g-al.b)*6):0;
+    float weave=(role==0||role==5||role>=7)?saturate(1-2*metal):0;
+    float skinTone=role==0||role>=7?saturate((al.r-al.b)*4.6)*saturate((al.g-al.b)*6):0;
     lit+=layered(n,v,sun,t,color,rough,metal,saturate(.33*metal+wetFilm),weave,skinTone,1)*(key*vis+.23);
     float3 sky=act==1?float3(.19,.26,.51):float3(.38,.51,.69);
     float4 incoming=indirect(p,n);
