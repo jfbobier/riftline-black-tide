@@ -25,7 +25,7 @@ struct Globals {
     struct {float x,z,floor,radius;} contact[5];
     float detailed,texel,lightZ,transfer;
     V blast;float blastFade;
-    float focus,night,zoom,unused;
+    float focus,night,zoom,mipBias;
 };
 static_assert(sizeof(Globals)==288);
 struct Image {
@@ -52,7 +52,8 @@ struct Renderer:rift::Graphics {
     rift::radiance::Weather weather;
     ComPtr<gpu::PixelShader> horizon;
     bool paired=false,lateEnabled=false,cacheShadows=true,variableRate=false;
-    Game* lateGame=nullptr;
+    const Game* lateGame=nullptr;
+    int cascadeLimit=0,probeQuality=0;
     bool latePaused=false;
     rift::Visibility visibility;
     rift::PacketData packets,nextPackets;
@@ -226,12 +227,12 @@ struct Renderer:rift::Graphics {
         HR(device->CreateDepthStencilState(&ds,&readWrite));
         ds.DepthEnable=FALSE;HR(device->CreateDepthStencilState(&ds,&disabled));
         clustered.init(device.Get());
-        reflections.init(device.Get(),low?64:128,engine/"include"/"rift"/"radiance.hlsl",&shaders);
+        reflections.init(device.Get(),(probeQuality?probeQuality==1:low)?64:128,engine/"include"/"rift"/"radiance.hlsl",&shaders);
         reflections.useGGX=(env.data.effects&rift::radiance::GGX)!=0;
         hidden.init(device.Get(),compile("HiddenVS","vs_5_0").Get());
         generateNoise();sunSize=low?1024:1792;
-        shadow.init(device.Get(),sunSize,sunSize,low?2:3,true);
-        staticDepth.init(device.Get(),sunSize,sunSize,low?2:3,true);
+        shadow.init(device.Get(),sunSize,sunSize,cascadeLimit?cascadeLimit:(low?2:3),true);
+        staticDepth.init(device.Get(),sunSize,sunSize,cascadeLimit?cascadeLimit:(low?2:3),true);
         if(!low)for(auto& map:staticShop)map=image(1024,1024,zFormat);
         roofs=image(384,1152,zFormat);
         trace<<"Radiance flags "<<env.data.effects<<", "<<sunSize<<"px shadows, stereo "
@@ -339,21 +340,23 @@ struct Renderer:rift::Graphics {
             return result;
         });
     }
-    void hands(const Game& game,bool paused,float aspect,float tanY){
-        figures.heldPoses(game);
+    void hands(const Game& game,const Pilot& display,bool paused,float aspect,float tanY){
+        figures.heldPoses(game,display);
         dyn.v.clear();dyn.f={};
-        if(game.player.tracked)models::weapons(dyn,game);
-        upload(gun,dyn);models::interfaceMesh(dyn,game,paused,aspect,tanY);upload(interfaceVB,dyn);
-        g.muzzle=game.player.gun.pt({0,.027f,-game.barrel()});
+        if(display.tracked)models::weapons(dyn,game,display);
+        upload(gun,dyn);models::interfaceMesh(dyn,game,display,paused,aspect,tanY);upload(interfaceVB,dyn);
+        g.muzzle=display.gun.pt({0,.027f,-game.barrel()});
     }
-    void latePose(const Pilot& sample){
+    void latePose(const rift::sdk::Poses& pose){
         if(!lateGame)return;
-        auto& game=*lateGame;
-        struct Restore {Pilot& dst;Pilot old;~Restore(){dst=old;}} restore{game.player,game.player};
-        game.player=sample;game.placeHands();
-        hands(game,latePaused,1,1);++lateSamples;
+        const Game& game=*lateGame;
+        Pilot display=game.player;
+        display.head=pose.head;display.gun=pose.right;display.left=pose.left;
+        game.placeHands(display);
+        hands(game,display,latePaused,1,1);++lateSamples;
     }
     void begin(const Game &game,float aspect,float tanY,bool paused){
+        rift::sdk::Span measure(rift::sdk::Stage::prepare);
         timing.begin(ctx.Get());
         if(timing.budget.changed){
             trace<<"Internal scale "<<timing.budget.fraction<<std::endl;
@@ -381,7 +384,8 @@ struct Renderer:rift::Graphics {
         if(game.act()==1)g.sun=norm({-.33f,.88f,.52f});
         if(game.act()==2)g.sun=norm({.79f,.34f,-.68f});
         g.lightX=norm(cross(Y,g.sun));g.lightY=cross(g.sun,g.lightX);
-        env.data.fit(game.player.head.p,g.lightX,g.lightY,sunSize,low);
+        env.data.fit(game.player.head.p,g.lightX,g.lightY,sunSize,cascadeLimit==2||(!cascadeLimit&&low));
+        env.data.quality=low?0:1;
         if(!(env.data.effects&rift::radiance::Shadows)){
             env.data.cascades[0]=env.data.cascades[env.data.count-1];env.data.count=1;
         }
@@ -434,7 +438,8 @@ struct Renderer:rift::Graphics {
         figures.assemble(dyn,game);
         if(visibility.enabled)figures.bounds();
         upload(actors,dyn);dyn.v.clear();
-        if(!lateEnabled)hands(game,paused,aspect,tanY);else latePaused=paused;
+        if(!lateEnabled)hands(game,game.player,paused,aspect,tanY);
+        else {lateGame=&game;latePaused=paused;}
         auto moving=[&](int pass,gpu::DepthStencilView* z,UINT res,gpu::Texture2D* dst,gpu::Texture2D* src,UINT slice){
             ctx->CopySubresourceRegion(dst,slice,0,0,0,src,slice,nullptr);
             D3D11_VIEWPORT vp{0,0,float(res),float(res),0,1};ctx->RSSetViewports(1,&vp);
@@ -485,6 +490,7 @@ struct Renderer:rift::Graphics {
         data.eye.y*=sign;data.right.y*=sign;data.up.y*=sign;data.back.y*=sign;
     }
     void geometry(const Camera&camera,UINT w,UINT h,const Camera* other=nullptr,const rift::HiddenArea* masks=nullptr){
+        rift::sdk::Span measure(rift::sdk::Stage::geometry);
         w=timing.budget.scaled(w);h=timing.budget.scaled(h);
         resources(w,h);g.dx=1.f/w;g.dy=1.f/h;
         eyes=other?2:1;env.data.weather=eyes;env.data.slice=0;
@@ -545,14 +551,164 @@ struct Renderer:rift::Graphics {
         figures.draw(ctx.Get(),true,false,eyes);draw(gun,surface.Get());
         weather.draw(ctx.Get(),eyes);eyes=1;
     }
+#ifdef RIFT_NATIVE12
+    // Only active in Quality mode and in the explicit input validation test.
+    struct MotionData {
+        rift::TemporalFrame::Matrix toPrev,worldPrev;
+        float jx,jy,pad[2];
+        rigs::Joint previous[24];
+    };
+    static_assert(sizeof(MotionData)==144+72*16);
+    rift::TemporalFrame history;
+    struct Cast {vector<rigs::Instance> actors,weapons;} oldCast,currentCast;
+    ComPtr<gpu::Buffer> motionCB;
+    ComPtr<gpu::PixelShader> motionPS,skinVelocity,colorPS;
+    ComPtr<gpu::VertexShader> motionVS;
+    Image inputColor,velocity,deviceDepth,upscaled;
+    UINT renderW=0,renderH=0,viewNumber=0,tests=0;
+    bool temporal=false,testingInputs=false,delayedPresent=false,inVR=false;
+    void startUpscaler(UINT w,UINT h,UINT views,bool validate){
+        if(!validate&&(!dlss||!dlss->configure(device.Get(),swap.Get(),w,h,views))){
+            dlss.reset();return;
+        }
+        testingInputs=validate;
+        renderW=validate?w*2/3:dlss->inputW;renderH=validate?h*2/3:dlss->inputH;
+        auto shader=[&](const char* entry,ComPtr<gpu::PixelShader>& dest){
+            auto blob=compile(entry,"ps_5_0");
+            HR(device->CreatePixelShader(blob->GetBufferPointer(),blob->GetBufferSize(),nullptr,&dest));
+        };
+        shader("CameraMotionPS",motionPS);shader("SkinMotionPS",skinVelocity);shader("TemporalColorPS",colorPS);
+        auto vert=compile("SkinMotionVS","vs_5_0");
+        HR(device->CreateVertexShader(vert->GetBufferPointer(),vert->GetBufferSize(),nullptr,&motionVS));
+        D3D11_BUFFER_DESC b{};b.BindFlags=D3D11_BIND_CONSTANT_BUFFER;b.ByteWidth=sizeof(MotionData);
+        HR(device->CreateBuffer(&b,nullptr,&motionCB));
+        inputColor=image(renderW,renderH,hdr);velocity=image(renderW,renderH,DXGI_FORMAT_R16G16_FLOAT);
+        deviceDepth=image(renderW,renderH,DXGI_FORMAT_R32_FLOAT);
+        if(!validate){
+            D3D11_TEXTURE2D_DESC t{};t.Width=w;t.Height=h;t.Format=hdr;
+            t.MipLevels=t.ArraySize=t.SampleDesc.Count=1;t.BindFlags=D3D11_BIND_SHADER_RESOURCE|D3D11_BIND_UNORDERED_ACCESS;
+            HR(device->CreateTexture2D(&t,nullptr,&upscaled.tex));
+            HR(device->CreateShaderResourceView(upscaled.tex.Get(),nullptr,&upscaled.srv));
+        }else trace<<"Temporal input validation only, NVIDIA inference disabled"<<std::endl;
+        timing.budget.enabled=false;variableRate=false;
+    }
+    void beginTemporal(const Camera* cameras,UINT count){
+        temporal=testingInputs||(dlss&&dlss->active);viewNumber=0;g.mipBias=0;
+        if(!temporal)return;
+        history.advance(cameras,count,lastScene,renderW,renderH,g.transfer>.8f);
+        if(dlss&&!dlss->start(history)){temporal=false;return;}
+        g.mipBias=log2f(float(renderW)/(testingInputs?renderW*1.5f:float(dlss->outW)));
+        std::swap(oldCast,currentCast);
+        currentCast.actors=figures.actors;currentCast.weapons=figures.weapons;
+    }
+    void skinnedMotion(MotionData& data,const vector<rigs::Instance>& batch,const vector<rigs::Instance>& old){
+        ctx->VSSetShader(motionVS.Get(),nullptr,0);ctx->PSSetShader(skinVelocity.Get(),nullptr,0);
+        ctx->VSSetConstantBuffers(1,1,figures.constants.GetAddressOf());
+        ctx->IASetInputLayout(figures.layout.Get());
+        for(size_t k=0;k<batch.size();k++){
+            const auto& actor=batch[k];
+            auto& mesh=figures.meshes[actor.model];
+            const auto* previous=&actor.pose;
+            if(!history.reset&&k<old.size()&&actor.model==old[k].model&&
+               length(actor.pose.joint[0].frame().p-old[k].pose.joint[0].frame().p)<1.f)previous=&old[k].pose;
+            memcpy(data.previous,previous->joint,sizeof(data.previous));
+            ctx->UpdateSubresource(motionCB.Get(),0,nullptr,&data,0,0);
+            ctx->UpdateSubresource(figures.constants.Get(),0,nullptr,&actor.pose,0,0);
+            UINT stride=60,offset=0,indices=0;
+            ctx->IASetVertexBuffers(0,1,mesh.vertices.GetAddressOf(),&stride,&offset);
+            ctx->IASetIndexBuffer(mesh.indices.Get(),DXGI_FORMAT_R32_UINT,0);
+            for(auto part:mesh.spans)indices+=part.count;
+            ctx->DrawIndexed(indices,0,0);
+        }
+    }
+    void auditTemporal(UINT eye){
+        // Simulator diagnostics only. Real headset rendering never maps a GPU input.
+        auto inspect=[&](Image& image,auto visit){
+            D3D11_TEXTURE2D_DESC desc{};image.tex->GetDesc(&desc);
+            desc.BindFlags=0;desc.Usage=D3D11_USAGE_STAGING;desc.CPUAccessFlags=D3D11_CPU_ACCESS_READ;
+            ComPtr<gpu::Texture2D> copy;HR(device->CreateTexture2D(&desc,nullptr,&copy));
+            ctx->CopyResource(copy.Get(),image.tex.Get());
+            D3D11_MAPPED_SUBRESOURCE mapped{};HR(ctx->Map(copy.Get(),0,D3D11_MAP_READ,0,&mapped));
+            for(UINT y=0;y<renderH;y+=5){
+                auto line=static_cast<const BYTE*>(mapped.pData)+y*mapped.RowPitch;
+                for(UINT x=0;x<renderW;x+=5)visit(line,x);
+            }
+            ctx->Unmap(copy.Get(),0);
+        };
+        UINT invalid=0,geometry=0,lit=0,moving=0;
+        inspect(deviceDepth,[&](const BYTE* line,UINT x){
+            float z=reinterpret_cast<const float*>(line)[x];
+            if(!(z>=0&&z<=1))++invalid;
+            if(z>0&&z<1)++geometry;
+        });
+        inspect(inputColor,[&](const BYTE* line,UINT x){
+            auto p=reinterpret_cast<const uint16_t*>(line)+4*x;
+            for(UINT i=0;i<3;i++){
+                if((p[i]&0x7c00)==0x7c00)++invalid;
+                else if(p[i]>0)++lit;
+            }
+        });
+        inspect(velocity,[&](const BYTE* line,UINT x){
+            auto p=reinterpret_cast<const uint16_t*>(line)+2*x;
+            // fp16 magnitude 0x3c00 = 1, 0x1400 = 1/1024 of the UV range.
+            for(UINT i=0;i<2;i++){
+                if((p[i]&0x7fff)>0x3c00)++invalid;
+                if((p[i]&0x7fff)>0x1400)++moving;
+            }
+        });
+        trace<<"Checked temporal eye "<<eye<<" reset "<<history.reset<<" surface "<<geometry
+             <<" lit "<<lit<<" moving "<<moving<<" invalid "<<invalid<<std::endl;
+        if(invalid||!geometry||!lit||(history.reset&&moving))
+            throw std::runtime_error("Temporal input validation failed");
+    }
+    bool resolveTemporal(UINT id){
+        const auto& view=history.eyes[id];
+        MotionData m{view.toPrevious,view.worldToPrevious,history.jx/renderW,history.jy/renderH,{},{}};
+        ctx->UpdateSubresource(motionCB.Get(),0,nullptr,&m,0,0);
+        ctx->VSSetConstantBuffers(2,1,motionCB.GetAddressOf());ctx->PSSetConstantBuffers(2,1,motionCB.GetAddressOf());
+        tex(26,occlusion.srv.Get());bind(inputColor.rtv.Get(),nullptr,renderW,renderH);screen(colorPS.Get());
+        bind(velocity.rtv.Get(),nullptr,renderW,renderH);screen(motionPS.Get());
+        skinnedMotion(m,currentCast.actors,oldCast.actors);
+        skinnedMotion(m,currentCast.weapons,oldCast.weapons);
+        ctx->OMSetRenderTargets(0,nullptr,nullptr);
+        ctx->CopySubresourceRegion(deviceDepth.tex.Get(),0,0,0,0,depth.tex.Get(),paired?id:0,nullptr);
+        bool good=testingInputs||dlss->run(id,inputColor.tex.Get(),deviceDepth.tex.Get(),velocity.tex.Get(),upscaled.tex.Get());
+        if(testingInputs){
+            if(tests<2||tests==46||tests==47)auditTemporal(id);
+            ++tests;
+        }
+        if(good)tex(27,testingInputs?inputColor.srv.Get():upscaled.srv.Get());
+        return good;
+    }
+    void completePreview(){
+        if(!delayedPresent)return;
+        delayedPresent=false;
+        auto hr=present(0,0);if(FAILED(hr))HR(hr);
+    }
+#endif
     void stereoViews(const Camera* cameras,const rift::HiddenArea* masks,UINT w,UINT h){
         eyeIndex=0;
+#ifdef RIFT_NATIVE12
+        beginTemporal(cameras,2);
+        if(temporal&&paired){
+            auto left=history.jitter(cameras[0]),right=history.jitter(cameras[1]);
+            geometry(left,renderW,renderH,&right,masks);return;
+        }
+#endif
         if(paired)geometry(cameras[0],w,h,cameras+1,masks);
     }
     void render(const Camera &camera,gpu::RenderTargetView *out,UINT w,UINT h,bool gamma=true){
+        Camera sample=camera;
+#ifdef RIFT_NATIVE12
+        if(!paired&&!inVR)beginTemporal(&camera,1);
+        if(temporal)sample=history.jitter(camera);
+        if(!paired)geometry(sample,temporal?renderW:w,temporal?renderH:h);
+#else
         if(!paired)geometry(camera,w,h);
+#endif
+        rift::sdk::Span measure(rift::sdk::Stage::composite);
         UINT outW=w,outH=h;w=width;h=height;
-        cameraData(g,camera);g.gamma=gamma?1.f:0.f;
+        cameraData(g,sample);g.gamma=gamma?1.f:0.f;
         env.data.slice=paired?eyeIndex++:0;env.apply(ctx.Get());constants(0);
         tex(26,nullptr);
         if(env.data.effects&rift::radiance::Occlusion){
@@ -562,8 +718,12 @@ struct Renderer:rift::Graphics {
         bind(glow.rtv.Get(),nullptr,w/4,h/4);tex(3,scene.srv.Get());tex(5,depth.srv.Get());screen(down.Get());
         bind(blurTemp.rtv.Get(),nullptr,w/4,h/4);tex(4,glow.srv.Get());constants(6);screen(blur.Get());
         tex(4,nullptr);bind(glow.rtv.Get(),nullptr,w/4,h/4);tex(4,blurTemp.srv.Get());constants(7);screen(blur.Get());
+        int postPass=low?9:8;
+#ifdef RIFT_NATIVE12
+        if(temporal&&resolveTemporal(viewNumber++))postPass=13;
+#endif
         bind(out,nullptr,outW,outH);tex(4,glow.srv.Get());tex(5,depth.srv.Get());
-        tex(26,occlusion.srv.Get());constants(low?9:8);screen(post.Get());
+        tex(26,occlusion.srv.Get());constants(postPass);screen(post.Get());tex(27,nullptr);
         draw(interfaceVB,hud.Get());
         ctx->OMSetRenderTargets(0,nullptr,nullptr);
         tex(3,nullptr);tex(4,nullptr);tex(5,nullptr);
@@ -575,6 +735,10 @@ struct Renderer:rift::Graphics {
         g.gamma=1;constants(9);screen(post.Get());draw(interfaceVB,hud.Get());
         ctx->OMSetRenderTargets(0,nullptr,nullptr);
         tex(3,nullptr);tex(4,nullptr);tex(5,nullptr);
+#ifdef RIFT_NATIVE12
+        // Record the left mirror now. Notify Streamline only after both eye evaluations.
+        if(dlss){delayedPresent=true;return;}
+#endif
         auto status=present(0,DXGI_PRESENT_DO_NOT_WAIT);
         if(status!=DXGI_ERROR_WAS_STILL_DRAWING)HR(status);
     }
@@ -583,6 +747,7 @@ struct Renderer:rift::Graphics {
              <<indirectCalls<<" indirect draws, "<<lateSamples<<" late poses, "
              <<skinCalls<<" indirect character spans"<<std::endl;
 #ifdef RIFT_NATIVE12
+        if(testingInputs)trace<<"Temporal input views "<<tests<<std::endl;
         trace<<"Async weather dispatches "<<ctx->asyncCount<<std::endl;
         ctx->drain();
 #else

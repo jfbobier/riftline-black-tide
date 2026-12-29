@@ -15,10 +15,15 @@ struct BitmapLibrary {
 };
 struct Materials {
     ComPtr<gpu::ShaderResourceView> maps[3];
+    inline static constexpr const char *scans[]={"metal_plate_02","concrete_wall_008","brushed_concrete"};
+    inline static constexpr const char *suffix[]={"_diff_2k.jpg","_nor_dx_2k.jpg","_arm_1k.jpg"};
+    static vector<fs::path> files(){
+        vector<fs::path> result;
+        for(auto* scan:scans)for(auto* part:suffix)result.push_back(root/"assets"/(string(scan)+part));
+        return result;
+    }
     void load(gpu::Device*d,gpu::DeviceContext*c){
         BitmapLibrary images;
-        const char *scans[]={"metal_plate_02","concrete_wall_008","brushed_concrete"};
-        const char *suffix[]={"_diff_2k.jpg","_nor_dx_2k.jpg","_arm_1k.jpg"};
         vector<uint8_t> normals[3];
         for(int k=0;k<3;k++){
             UINT n=k==2?1024:2048;

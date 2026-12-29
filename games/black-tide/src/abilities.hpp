@@ -1,14 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Included inside Game. The player's clock and enemy simulation clock are distinct.
     V origin()const{return offset+Y*kit.lift;}
-    void placeHands(){
-        player.head.p+=origin();player.gun.p+=origin();
-        if(player.offHand)player.left.p+=origin();
-        else player.left=player.head.at({-.246f,-.205f,-.421f});
+    void placeHands(){placeHands(player);}
+    void placeHands(Pilot& pose)const{
+        pose.head.p+=origin();pose.gun.p+=origin();
+        if(pose.offHand)pose.left.p+=origin();
+        else pose.left=pose.head.at({-.246f,-.205f,-.421f});
     }
     Frame gauntlet()const{return player.offHand?player.left:player.head;}
     V muzzle()const{return player.gun.pt({0,.027f,-barrel()});}
-    float pace()const{return kit.slow>0?.15f:1.f;}
+    float pace()const{return kit.slow>0?arsenal.reflex:1.f;}
     bool lowG()const{return index>=70||(act()==2&&plan.sky);}
     int warrant()const{
         if(project)return slot()==2?0:-1;

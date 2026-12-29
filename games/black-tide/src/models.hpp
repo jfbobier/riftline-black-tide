@@ -71,9 +71,9 @@ void sentry(Mesh &m,const Drone &d,const Game &g){
     }
 }
 #include "gear.hpp"
-void weapons(Mesh&m,const Game&g){
+void weapons(Mesh&m,const Game&g,const Pilot& display){
     gauntlet(m,g);
-    Frame a=rigs::hand(g);
+    Frame a=rigs::hand(g,display);
     float kick=rigs::cycle(g);
     M gold(0xe5a94c,Alloy),polymer(0x19232c,Rubber),bronze(0x94764b,Alloy);
     if(g.equipped==Warden){
@@ -154,11 +154,11 @@ void weapons(Mesh&m,const Game&g){
     if(g.flash>0&&g.equipped!=Prism)
         m.tube({0,.027f,-g.barrel()},{0,.027f,-g.barrel()-.18f*kick},.034f,hot,10,.0018f);
     m.f={};
-    if(g.player.vr&&!g.ended()&&g.phase!=Phase::Standby){
-        float dist;int target=g.aimed(dist);
-        V origin=g.player.gun.p,ray=-g.player.gun.z;
+    if(display.vr&&!g.ended()&&g.phase!=Phase::Standby){
+        float dist;int target=g.aimedFrom(display,dist);
+        V origin=display.gun.p,ray=-display.gun.z;
         V q=origin+ray*min(dist,24.f);
-        if(dist>.19f)m.tube(g.player.gun.pt({0,.027f,-g.barrel()}),q,.0026f,M(0x27bfff,Lamp,1.6f),5);
+        if(dist>.19f)m.tube(display.gun.pt({0,.027f,-g.barrel()}),q,.0026f,M(0x27bfff,Lamp,1.6f),5);
         m.tube(q-ray*.079f,q,.021f,target<0?ice:hot,7);
     }
 }
@@ -198,12 +198,12 @@ void actors(Mesh &m,const Game &g){
         m.tube(start,b.end,b.weapon==Prism?.022f:.008f,M(b.weapon==Prism?0xff39ae:b.weapon==Warden?0xffbc68:0x71dcff,Lamp,260*b.life),6);
     }
 }
-void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
+void interfaceMesh(Mesh &m,const Game &g,const Pilot& display,bool paused,float aspect,float tanY){
     m.v.clear();
     // At a common optical depth in both eyes. No per-eye 2D overlay in VR.
-    bool vr=g.player.vr;
+    bool vr=display.vr;
     float w=vr?.57f:aspect*tanY*.91f,h=vr?.37f:tanY*.88f;
-    Frame base=g.player.head.at({0,0,-1.75f});
+    Frame base=display.head.at({0,0,-1.75f});
     base.x=base.x*1.75f;base.y=base.y*1.75f;base.z=base.z*1.75f;
     m.f=base;
     M white(0xf0fcff,Flat),blue(0x65e1ff,Flat),amber(0xffac50,Flat),
@@ -319,7 +319,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
         float gx=sx(dest.x),gy=sy(-dest.z);
         rect(gx-.012f,gy-.012f,.024f,.024f,g.secured?blue:amber);
         rect(gx-.006f,gy-.006f,.012f,.012f,ink);
-        V at=g.body(),forward=norm(route::flat(-g.player.head.z));
+        V at=g.body(),forward=norm(route::flat(-display.head.z));
         float px=sx(at.x),py=sy(-at.z);
         rect(px-.011f,py-.011f,.022f,.022f,ink);
         rect(px-.007f,py-.007f,.014f,.014f,white);
@@ -410,7 +410,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
             // Heading relative arrow to the next visible turn, with the full
             // walkable distance instead of the straight distance through walls.
             M ink=g.secured?blue:amber;
-            V f=norm(route::flat(-g.player.head.z)),side=cross(f,Y);
+            V f=norm(route::flat(-display.head.z)),side=cross(f,Y);
             float angle=atan2f(dot(g.bearing,side),dot(g.bearing,f));
             string action=g.actionText();
             bool forward=g.drill<0&&action=="ADVANCE";
@@ -431,10 +431,10 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
             for(int s:{-1,1}){
                 float risk=1.1f;bool rear=false;int heightCue=0;
                 for(auto &d:g.drones)if(d.enemy()&&d.line&&d.next<risk){
-                    V q=norm(route::flat(d.pos-g.player.head.p));
+                    V q=norm(route::flat(d.pos-display.head.p));
                     if(dot(q,f)>.62f||(dot(q,side)>0?1:-1)!=s)continue;
                     risk=d.next;rear=dot(q,f)<-.46f;
-                    float rise=d.pos.y-g.player.head.p.y;
+                    float rise=d.pos.y-display.head.p.y;
                     if(g.plan.sky)heightCue=rise>2?1:rise<-2?-1:0;
                 }
                 if(risk<1.1f){
@@ -533,7 +533,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
             string call;
             if(k.carriedCell>=0)call="RELEASE   /   THROW";
             else if(k.catchPower)call=vr?"RELEASE LEFT TRIGGER   /   RETURN":"RELEASE RMB   /   RETURN";
-            else if(g.player.recall&&!k.rounds.empty())call="RELEASE   /   RECALL";
+            else if(display.recall&&!k.rounds.empty())call="RELEASE   /   RECALL";
             else if(g.plan.sky&&g.comfort!=Mode::Comfort&&!k.flight&&k.fuel>=.52f&&!k.lift){
                 auto &s=g.plan.sky;V foot=g.body();
                 if(foot.y<.1f&&fabsf(foot.x)<1.45f&&s.v(foot)>-10.65f&&s.v(foot)<-s.width*.5f-.72f)
@@ -549,7 +549,7 @@ void interfaceMesh(Mesh &m,const Game &g,bool paused,float aspect,float tanY){
         if(g.feedback>0)label(0,.143f,g.notice,min(.02f,.85f/max(1.f,float(g.notice.size()))),amber,true);
     }
     if(g.savingFailed)label(0,.365f,"SAVE FAILED   CHECK FOLDER",.018f,red,true);
-    if(vr&&!g.player.tracked)label(0,-.36f,"CHECK RIGHT CONTROLLER",.018f,amber,true);
+    if(vr&&!display.tracked)label(0,-.36f,"CHECK RIGHT CONTROLLER",.018f,amber,true);
     m.f={};
 }
 }

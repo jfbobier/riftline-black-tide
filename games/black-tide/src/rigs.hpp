@@ -33,11 +33,11 @@ struct Clip {
 struct Geometry {rift::Bounds joints[24];ComPtr<gpu::Buffer> vertices,indices;vector<Span> spans;vector<Clip> clips;};
 struct Instance {Model model;Palette pose;};
 inline float cycle(const Game&g){return sat(g.flash/(g.equipped==Prism?.026f:.062f));}
-inline Frame hand(const Game&g){
+inline Frame hand(const Game&g,const Pilot& display){
     float lift=sinf(pi*sat(g.drawTime/.29f)),kick=cycle(g);
-    float bash=g.player.vr?0:sinf(pi*sat(g.kit.swing/.324f));
-    float spin=g.player.vr?0:2*pi*sat(g.kit.spin/.56f);
-    return g.player.gun.at({-.185f*bash,-.10f*lift+.071f*bash,.019f*kick-.237f*bash}).rotateZ(-.43f*lift+1.42f*bash+spin)
+    float bash=display.vr?0:sinf(pi*sat(g.kit.swing/.324f));
+    float spin=display.vr?0:2*pi*sat(g.kit.spin/.56f);
+    return display.gun.at({-.185f*bash,-.10f*lift+.071f*bash,.019f*kick-.237f*bash}).rotateZ(-.43f*lift+1.42f*bash+spin)
         .rotateX(-.46f*lift+(g.equipped==Warden?.074f:.028f)*kick);
 }
 inline void loadMap(gpu::Device*d,gpu::DeviceContext*c,const fs::path&file,ComPtr<gpu::ShaderResourceView>&map){
@@ -394,10 +394,10 @@ struct Set {
             pose(drop.weapon==Machine?Automatic:Energy,a.at({0,0,.188f}));
         }
     }
-    void heldPoses(const Game& g){
+    void heldPoses(const Game& g,const Pilot& display){
         weapons.clear();
-        if(g.player.tracked){
-            Frame a=hand(g);
+        if(display.tracked){
+            Frame a=hand(g,display);
             float r=g.equipped==Prism?sat(g.sinceShot*4.6f):cycle(g);
             pose(Model(Sidearm+g.equipped),a,0,r,true);
             pose(Glove,a.at({.0015f,.004f,g.equipped==Warden?.014f:.01f}),0,cycle(g),true);

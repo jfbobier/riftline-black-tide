@@ -1,5 +1,13 @@
 # Black Tide verification
 
+## DLSS Quality preview
+
+The [DLSS test guide](engine/DLSS.md) separates input diagnostics from actual Super Resolution. The standalone math test checks two asymmetric projections, subpixel jitter, clip-space reprojection and history resets after a pose jump, section change or resize.
+
+On the Radeon 780M, the OpenXR simulator passed a 32-frame instanced run at Kite Market with the ability scenario and a 32-frame dual-pass run in the wreck. Each used a 533 × 586 diagnostic input and 800 × 880 output per eye. The readback checks sampled depth, HDR color and UV motion for both eyes at startup and frame 23. All samples passed the validity checks. Motion was zero on the initial history reset and present on both eyes by frame 23.
+
+With the runtime absent, the game continued on DX12. With the pinned NVIDIA runtime installed, Streamline verified its plugin signatures and returned no supported adapter on this laptop. That run also completed 32 stereo frames with tracked input. The actual RTX evaluation, headset image quality, VRAM usage and frame times are unverified.
+
 ## Frame scheduling and native Direct3D 12
 
 MSVC built the Windows x64 client, native graphics module and standalone engine. The engine test exercises cached shader recovery, nested jobs and failure propagation, shadow invalidation, detail selection, shading rates and resolution control. The game passed 116 checks. Its two automated campaign runs reached stop 75 in 57.62 and 67.83 minutes of simulated time.

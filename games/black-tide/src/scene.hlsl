@@ -14,7 +14,7 @@ cbuffer Globals : register(b0) {
     float4 contact[5];
     float detailed,texel,lightZ,transfer;
     float3 burstAt; float burstFade;
-    float focus,night,zoom,unused;
+    float focus,night,zoom,mipBias;
 };
 Texture2D<float4> textureMap : register(t0);
 Texture2DArray<float> sunlight : register(t1);
@@ -297,9 +297,9 @@ float4 SurfacePS(Lit o):SV_Target{
         int layer=id==1?1:((id==2&&act!=2)?2:0);
         float scale=id==1?.37:id==10?1.92:id==2?.40:.50;
         float3 uvw=float3(uv*float2(scale,-scale),layer);
-        float3 alb=albedoMap.Sample(repeatLinear,uvw).rgb;
-        float3 arm=packedMap.Sample(repeatLinear,uvw).rgb;
-        float2 perturb=normalMap.Sample(repeatLinear,uvw).rg*2-1;
+        float3 alb=albedoMap.SampleBias(repeatLinear,uvw,mipBias).rgb;
+        float3 arm=packedMap.SampleBias(repeatLinear,uvw,mipBias).rgb;
+        float2 perturb=normalMap.SampleBias(repeatLinear,uvw,mipBias).rg*2-1;
         float luma=dot(alb,float3(.26,.62,.12));
         float contrast=layer==0?3.16:layer==1?1.99:2.55;
         float variation=clamp((luma*contrast-.99)*1.45+1,.18,2.3);
@@ -527,11 +527,13 @@ float3 antialias(float2 uv,float3 c){
     }
     return result;
 }
+Texture2D<float4> resolvedHDR : register(t27);
 float4 PostPS(Screen s):SV_Target{
     float2 uv=s.uv;
     float3 c=scene.Sample(edgeLinear,float3(uv,outputEye)).rgb;
     [branch]if(passID<8.5)c=antialias(uv,c);
-    if(effects&32)c*=ambientVisibility(uv);
+    if(passID==13)c=resolvedHDR.SampleLevel(edgeLinear,uv,0).rgb;
+    else if(effects&32)c*=ambientVisibility(uv);
     float3 glow=bloom.Sample(edgeLinear,uv).rgb;
     c+=glow*(act==1?.319:.288);
     float2 v=uv*2-1;
@@ -589,8 +591,8 @@ float4 SkinPS(ArtLit o):SV_Target{
     float3 p=o.p;
     if(passID==1)clip(p.y-.022);
     float3 v=normalize((o.lens?otherEye.xyz:eye)-p);
-    float3 al=coat.Sample(repeatLinear,o.uv).rgb;
-    float4 sr=finishMap.Sample(repeatLinear,o.uv);
+    float3 al=coat.SampleBias(repeatLinear,o.uv,mipBias).rgb;
+    float4 sr=finishMap.SampleBias(repeatLinear,o.uv,mipBias);
     float3 n=normalize(o.n);
     float3 t=normalize(o.tangent.xyz-n*dot(n,o.tangent.xyz));
     float3 b=cross(n,t)*o.tangent.w;
@@ -715,9 +717,9 @@ float4 StreetPS(StreetLit o):SV_Target{
     if(passID==1)clip(p.y-.022);
     float3 v=normalize((o.lens?otherEye.xyz:eye)-p);
     float dist=length((o.lens?otherEye.xyz:eye)-p);
-    float4 texelColor=coat.Sample(repeatLinear,o.uv);
+    float4 texelColor=coat.SampleBias(repeatLinear,o.uv,mipBias);
     float3 al=texelColor.rgb;
-    float4 sr=finishMap.Sample(repeatLinear,o.uv);
+    float4 sr=finishMap.SampleBias(repeatLinear,o.uv,mipBias);
     if(farField==2){clip(texelColor.a-.47);sr=float4(.5,.5,.6,.15);}
     float3 n=normalize(o.n);
     float3 t=normalize(o.tangent.xyz-n*dot(n,o.tangent.xyz));
@@ -877,4 +879,50 @@ float4 StreetPS(StreetLit o):SV_Target{
     }
     if(act==0&&(effects&8))lit=aerial(lit,-v,dist,.88);
     return float4(max(0,lerp(lit+emit,air,fog))*(1-.865*night),1);
+}
+
+// The temporal passes run once per eye. Velocities point from the current
+// unjittered sample towards its previous UV, in normalized texture units.
+cbuffer TemporalMotion : register(b2){
+    row_major float4x4 clipToLast;
+    row_major float4x4 worldToLast;
+    float2 sampleOffset;
+    float2 motionPad;
+    float4 oldRows[72];
+};
+float2 oldUV(float4 projected,float2 uv){
+    if(projected.w<=.001)return 0;
+    return clamp(projected.xy/projected.w*float2(.5,-.5)+.5-uv,-1,1);
+}
+float4 TemporalColorPS(Screen s):SV_Target{
+    float3 c=scene.Load(int4(int2(s.p.xy),outputEye,0)).rgb;
+    if(effects&32)c*=ambientVisibility(s.uv);
+    return float4(max(0,c),1);
+}
+float2 CameraMotionPS(Screen s):SV_Target{
+    float z=depthMap.Load(int4(int2(s.p.xy),outputEye,0));
+    float2 uv=s.uv-sampleOffset;
+    float4 projected=mul(float4(uv*float2(2,-2)+float2(-1,1),z,1),clipToLast);
+    return oldUV(projected,uv);
+}
+struct VelocityVertex {float4 position:SV_Position;float4 old:TEXCOORD0;};
+VelocityVertex SkinMotionVS(ArtVertex v){
+    float4 p=float4(v.p,1);
+    float3 now=0,before=0;
+    float4 weights=v.weights/max(.001,dot(v.weights,1));
+    [unroll]for(int i=0;i<4;i++){
+        uint j=v.joints[i]*3;
+        now+=weights[i]*float3(dot(p,rows[j]),dot(p,rows[j+1]),dot(p,rows[j+2]));
+        before+=weights[i]*float3(dot(p,oldRows[j]),dot(p,oldRows[j+1]),dot(p,oldRows[j+2]));
+    }
+    VelocityVertex o;
+    o.position=riftProject(now,0);
+    o.old=mul(float4(before,1),worldToLast);
+    return o;
+}
+float2 SkinMotionPS(VelocityVertex v):SV_Target{
+    float z=depthMap.Load(int4(int2(v.position.xy),outputEye,0));
+    // Preserve foreground occluders and alpha-cut silhouettes.
+    clip(.000002-abs(v.position.z-z));
+    return oldUV(v.old,v.position.xy*float2(dx,dy)-sampleOffset);
 }

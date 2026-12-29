@@ -1,6 +1,6 @@
 # Riftline Black Tide
 
-**[Download Performance v0.6.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.6.0) · [GPU timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.6.0/Black-Tide-Performance-SHA256.txt)
+**[Download Black Tide v0.7.0 for Windows x64](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Windows-x64.zip)** · [Release notes](https://github.com/jfbobier/riftline-black-tide/releases/tag/v0.7.0) · [Validation report](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Validation.md) · [Frame timings](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-Timings.csv) · [SHA-256 checksums](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Black-Tide-v0.7.0-SHA256.txt)
 
 [Watch earlier gameplay on YouTube](https://youtu.be/u6DBoWiZygs) · [Download v0.2.0 gameplay MP4](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.2.0/Black-Tide-Kinetics-Gameplay.mp4) · [Riftline Engine](https://github.com/jfbobier/riftline-engine)
 
@@ -16,11 +16,21 @@ The three-act campaign has 15 missions and 75 checkpoints. It runs on the custom
 
 Extract the complete Windows package before starting a launcher. The game's source includes a matching copy of [Riftline Engine](https://github.com/jfbobier/riftline-engine) and its [OpenXR harness](engine/harness/README.md) so you can build offline. If you downloaded the source alone, run `build.cmd` from the repository root.
 
-## Performance v0.6.0
+## Riftline SDK and DLSS Quality in v0.7.0
+
+Black Tide builds on [Riftline SDK 1.0.0](engine/SDK.md). The [game integration guide](games/black-tide/Agent/README.md) covers controller actions, weapon tuning, live configuration and profiling. Try `rift sdk describe input --json` or `rift test combat.single-press` from the extracted game directory.
+
+[Download the standalone engine and OpenXR harness](https://github.com/jfbobier/riftline-black-tide/releases/download/v0.7.0/Riftline-Engine-SDK-1.0.0.zip)
+
+### Optional DLSS Quality preview
+
+On an RTX GPU, run **Play OpenXR - DLSS Quality.cmd** to try Super Resolution with native Direct3D 12. The launcher offers to download the optional NVIDIA Streamline runtime. Declining starts adaptive DX12. Frame generation stays off. The [setup and RTX testing guide](engine/DLSS.md) explains how to check whether DLSS ran.
+
+## Performance and other launchers
 
 For a high-end PCVR setup, start with **Play OpenXR - Adaptive DX12.cmd**. It requests the runtime's recommended dimensions and adjusts internal resolution to target 100 Hz. The output resolution stays fixed. Change the refresh rate in your OpenXR runtime to match your headset.
 
-This release adds GPU visibility tests, meshlet detail selection, cached static shadows and a larger worker pool. Native Direct3D 12 adds asynchronous weather simulation and hardware variable-rate shading where available. Both renderers sample head and aim poses again just before drawing. See the [performance guide](engine/PERFORMANCE.md) and [test results](TESTING.md).
+The renderer uses GPU visibility tests, meshlet detail selection, cached static shadows and a larger worker pool. Native Direct3D 12 adds asynchronous weather simulation and hardware variable-rate shading where available. Both renderers sample head and aim poses again just before drawing. See the [performance guide](engine/PERFORMANCE.md) and [test results](TESTING.md).
 
 ## Radiance v0.5.0
 
@@ -157,6 +167,7 @@ For Vision Pro, establish your existing PCVR connection first. Select its audio 
 | Play OpenXR - Performance.cmd | Starts at 66% per dimension with adaptive resolution, simpler shadows and wet surfaces |
 | Play OpenXR - DX12.cmd | Native Direct3D 12 with fixed resolution |
 | Play OpenXR - Adaptive DX12.cmd | Native Direct3D 12 with a 100 Hz target and adaptive resolution |
+| Play OpenXR - DLSS Quality.cmd | Experimental NVIDIA Super Resolution with independent eye histories and no Frame Generation |
 | Play Desktop - DX12.cmd | Native Direct3D 12 desktop rendering |
 | Play Desktop.cmd | Mouse and keyboard, up to 1600 × 900 |
 | Play Desktop - Laptop.cmd | Lighter desktop mode, up to 1152 × 648 |

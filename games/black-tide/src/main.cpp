@@ -10,6 +10,7 @@
 #include "inspect.hpp"
 #include "../tools/PursuitPilot.hpp"
 #include <shellapi.h>
+#include "agent.hpp"
 
 using Clock=std::chrono::steady_clock;
 static bool quit=false,paused=false,captured=false,vrActive=false,toggleCenter=false;
@@ -57,7 +58,7 @@ static void pump(){
         TranslateMessage(&msg);DispatchMessageW(&msg);
     }
 }
-static void openWindow(int w,int h){
+static void openWindow(int w,int h,bool visible=true){
     WNDCLASSW wc{};wc.lpfnWndProc=wndproc;wc.hInstance=GetModuleHandleW(nullptr);
     wc.hCursor=LoadCursorW(nullptr,IDC_ARROW);wc.lpszClassName=L"RiftlineNative";
     wc.hbrBackground=(HBRUSH)GetStockObject(BLACK_BRUSH);
@@ -69,7 +70,7 @@ static void openWindow(int w,int h){
         style,CW_USEDEFAULT,CW_USEDEFAULT,bounds.right-bounds.left,bounds.bottom-bounds.top,
         nullptr,nullptr,wc.hInstance,nullptr);
     if(!window)throw std::runtime_error("Window creation failed.");
-    ShowWindow(window,SW_SHOW);
+    if(visible)ShowWindow(window,SW_SHOW);
     if(!vrActive){
         RAWINPUTDEVICE dev{1,2,0,window};
         if(!RegisterRawInputDevices(&dev,1,sizeof dev))throw std::runtime_error("Raw mouse input failed.");
@@ -347,9 +348,12 @@ static void capture(Renderer &r,const fs::path&out,bool fast,std::shared_ptr<con
     double t=std::chrono::duration<double>(Clock::now()-start).count();
     trace<<"Market offscreen, 60 frames with readback "<<t<<" s, "<<60/t<<" fps"<<std::endl;
 }
-static int run(const vector<std::wstring>&args){
+static int run(const vector<std::wstring>&args,blacktide::Launch& launch){
+    launch.applyDefaults();
+    auto& settings=launch.settings;
+    const auto& requested=settings.requested;
     auto has=[&](const wchar_t *s){return std::find(args.begin(),args.end(),s)!=args.end();};
-    bool test=has(L"--xr-test"),still=has(L"--capture"),fast=has(L"--low");
+    bool test=has(L"--xr-test"),still=has(L"--capture"),fast=requested.low;
     bool batch=test||still||has(L"--self-test");
     bool smoke=has(L"--window-test");
     int testFrames=32;
@@ -357,7 +361,6 @@ static int run(const vector<std::wstring>&args){
     fs::path out=fs::current_path();
     std::shared_ptr<const Contract> project;
     for(auto &arg:args)if(arg.starts_with(L"--contract="))project=Contract::read(arg.substr(11));
-    rift::jobs().enabled=!has(L"--serial");
     if(has(L"--inspect"))return analyze(out,project,has(L"--playtest"));
     if(has(L"--score-preview")){soundtrack::checks(true);return 0;}
     if(has(L"--self-test")){
@@ -378,10 +381,20 @@ static int run(const vector<std::wstring>&args){
         trace<<"PASS Six drills via player input"<<std::endl;
         return replay::tests();
     }
-    float scale=has(L"--native")?1.f:fast?.66f:test?.42f:.82f;
-    for(auto &s:args)if(s.starts_with(L"--scale="))scale=clamp(std::stof(s.substr(8)),.25f,1.4f);
-    bool dx12=has(L"--dx12");
+    bool explicitScale=settings.supplied("r.scale");
+    float scale=explicitScale?requested.scale:fast?.66f:test?.42f:.82f;
+    bool quality=requested.upscaler=="dlss-quality";
+    bool dx12=has(L"--dx12")||quality;
     Renderer r;
+#ifdef RIFT_NATIVE12
+    if(quality&&!still){
+        r.dlss=std::make_unique<rift::DLSS>();
+        const auto dir=(root/".."/".."/"NVIDIA"/"Streamline").lexically_normal();
+        if(!r.dlss->begin(dir,"4d73b1b6-fca8-4616-af61-d31e16a0de8b"))r.dlss.reset();
+    }
+#else
+    if(quality)trace<<"DLSS requires Riftline12.dll and native D3D12. Using compatibility renderer."<<std::endl;
+#endif
     std::unique_ptr<VR> vr;
     if(!still&&!has(L"--desktop")){
         try{
@@ -390,8 +403,8 @@ static int run(const vector<std::wstring>&args){
             if(!vr->dx12)return 112;
 #endif
             r.initDevice(&vr->req.adapterLuid,false,vr->dx12);
-            r.paired=!has(L"--dual-pass")&&rift::radiance::layered(r.device.Get());
-            vr->setup(r,scale);vrActive=true;
+            r.paired=requested.stereo&&rift::radiance::layered(r.device.Get());
+            vr->actionMap=blacktide::bindings;vr->setup(r,scale);vrActive=true;
         }catch(std::exception&e){
             if(test||has(L"--vr"))throw;
             trace<<"Desktop fallback: "<<e.what()<<std::endl;
@@ -399,30 +412,31 @@ static int run(const vector<std::wstring>&args){
         }
     }
     if(!vr)r.initDevice(nullptr,has(L"--warp"),dx12);
-    if(still&&has(L"--lighting")&&!has(L"--dual-pass"))
+    if(still&&has(L"--lighting")&&requested.stereo)
         r.paired=rift::radiance::layered(r.device.Get());
     auto &flags=r.env.data.effects;
     using namespace rift::radiance;
-    if(has(L"--no-area"))flags&=~Area;
-    if(has(L"--no-ggx"))flags&=~GGX;
-    if(has(L"--one-shadow"))flags&=~Shadows;
-    if(has(L"--no-atmosphere"))flags&=~Sky;
-    if(has(L"--no-weather"))flags&=~Particles;
-    if(has(L"--no-ao"))flags&=~Occlusion;
+    if(!requested.area)flags&=~Area;
+    if(!requested.ggx)flags&=~GGX;
+    if(requested.cascades==1)flags&=~Shadows;
+    if(!requested.sky)flags&=~Sky;
+    if(!requested.weather)flags&=~Particles;
     if(!r.paired)flags&=~Stereo;
     r.timing.profile=test&&has(L"--profile");
-    r.lateEnabled=vr&&!has(L"--no-late");
-    r.cacheShadows=!has(L"--no-shadow-cache");
-    r.visibility.enabled=!has(L"--no-culling");r.visibility.lod=!has(L"--no-hlod");
-    bool explicitScale=std::any_of(args.begin(),args.end(),[](auto& a){return a.starts_with(L"--scale=");});
-    r.timing.budget.enabled=!still&&!has(L"--fixed")&&
-        (has(L"--adaptive")||(vr&&!test&&!has(L"--native")&&!explicitScale));
-    for(auto& arg:args)if(arg.starts_with(L"--target-hz="))
-        r.timing.budget.target=900.f/clamp(std::stof(arg.substr(12)),45.f,180.f);
+    r.visibility.enabled=requested.culling;
+    rift::sdk::Capabilities caps;
+    caps.known=true;caps.xr=bool(vr);caps.defaultScale=scale;caps.layered=r.paired;
+    caps.implicitAdaptive=vr&&!test&&!explicitScale;
+    caps.backend=dx12?"D3D11On12":"D3D11";
 #ifdef RIFT_NATIVE12
-    r.variableRate=(vr||has(L"--vrs"))&&!has(L"--no-vrs");
-    r.device->allowAsync=!has(L"--no-async");
+    caps.native12=true;caps.tier2=r.device->tile!=0;caps.backend="D3D12";
+    r.device->allowAsync=requested.asyncCompute;
 #endif
+    settings.resolve(caps);
+    r.probeQuality=settings.effective.reflectionQuality;
+    r.cascadeLimit=settings.effective.cascades;
+    blacktide::applyLive(r,settings.effective);
+    if(still)r.timing.budget.enabled=false;
     r.setup(fast);
     if(still&&has(L"--lighting")){lightingCheck(r,out);return 0;}
     if(still){capture(r,out,fast,project,has(L"--scans"));return 0;}
@@ -434,10 +448,34 @@ static int run(const vector<std::wstring>&args){
     }
     if(!batch){openWindow(w,h);r.desktop(window,w,h);}
     if(vr && !batch){r.mirrorW=w;r.mirrorH=h;}
-    Sound audio;audio.musicOn=!has(L"--no-music");audio.procedural=has(L"--procedural-music");
+#ifdef RIFT_NATIVE12
+    r.inVR=bool(vr);
+    const bool testInputs=test&&has(L"--test-temporal-inputs")&&!quality;
+    if(test&&r.dlss){
+        openWindow(w,h,false);r.desktop(window,w,h);r.mirrorW=w;r.mirrorH=h;
+    }
+    if(r.dlss||testInputs){
+        try{r.startUpscaler(vr?vr->width:UINT(w),vr?vr->height:UINT(h),vr?2u:1u,testInputs);}
+        catch(const std::exception& e){
+            if(testInputs)throw;
+            trace<<"DLSS initialization failed: "<<e.what()<<std::endl;r.dlss.reset();
+        }
+    }
+#endif
+#ifdef RIFT_NATIVE12
+    caps.dlss=r.dlss&&r.dlss->active;caps.temporalInputs=r.testingInputs;
+#endif
+    settings.resolve(caps);
+    blacktide::applyLive(r,settings.effective);
+    if(test||has(L"--report"))std::ofstream(out/"Capabilities.json")<<settings.capabilities()<<'\n';
+    rift::sdk::Trace cpu;
+    if(r.timing.profile)cpu.open(out/"CpuTimes.csv");
+    rift::sdk::Observe tracing(r.timing.profile?&cpu:nullptr);
+    blacktide::Refresh edits;
+    edits.bind(launch,has(L"--watch"),has(L"--watch-assets"));
+    Sound audio;audio.musicOn=settings.effective.music;audio.procedural=has(L"--procedural-music");
     audio.headphones=!has(L"--speakers");if(!batch&&!has(L"--mute")){audio.init();if(has(L"--radio"))audio.enableRadio();}
-    Game game;
-    r.lateGame=&game;
+    Game game;game.tuning=settings.effective;
     int slot=1,beginAt=0;
     for(auto &arg:args){
         if(arg.starts_with(L"--slot="))slot=clamp(std::stoi(arg.substr(7)),1,9);
@@ -449,7 +487,7 @@ static int run(const vector<std::wstring>&args){
     }
     game.practice=batch||smoke||beginAt>0;
     game.comfort=has(L"--comfort")?Mode::Comfort:has(L"--extreme")?Mode::Extreme:Mode::Standard;
-    game.voicesOn=!has(L"--no-barks");game.telemetry=has(L"--stats");
+    game.voicesOn=game.tuning.voices;game.telemetry=has(L"--stats");
     const auto progress=root.parent_path().parent_path()/("BlackTide-"+std::to_string(slot)+".sav");
     Record record;
     if(beginAt){record.index=beginAt-1;game.restore(record);}
@@ -462,7 +500,8 @@ static int run(const vector<std::wstring>&args){
     if(test&&game.index==26&&has(L"--stairs"))game.offset=route::point(-.35f,28.34f);
     trace<<"Start stop "<<game.index+1<<" slot "<<slot<<" practice "<<game.practice<<std::endl;
     bool suspended=false;
-    auto updateXR=[&](float dt,const Pilot& p,bool hold){
+    auto updateXR=[&](float dt,const rift::sdk::ControllerFrame& sample,bool hold){
+                const Pilot p=blacktide::fromXR(sample);
                 suspended=hold;
                 if(hold){
                     game.player=p;game.placeHands();game.kit.valid=false;game.sounds.clear();
@@ -480,6 +519,14 @@ static int run(const vector<std::wstring>&args){
         pump();
         auto now=Clock::now();
         float dt=std::chrono::duration<float>(now-last).count();last=now;
+        if(edits.enabled){
+            auto generation=launch.weapons.generation();
+            edits.poll(dt,launch,r,game);
+            if(launch.weapons.generation()!=generation&&(test||has(L"--report")))
+                std::ofstream(out/"Capabilities.json")<<settings.capabilities()<<'\n';
+        }
+        const int beforeFrame=vr?vr->frames:0;
+        if(r.timing.profile)cpu.begin();
         if(vr){
             vr->events();if(vr->exit)break;
             if(toggleCenter){vr->center=true;toggleCenter=false;}
@@ -488,7 +535,10 @@ static int run(const vector<std::wstring>&args){
             if(vr->running)vr->frame(r,updateXR,paused,test?out:fs::path{});
             else Sleep(15);
             if(test){
-                if(vr->frames>=testFrames)break;
+                if(vr->frames>=testFrames){
+                    if(r.timing.profile&&vr->frames>beforeFrame)cpu.end(beforeFrame);
+                    break;
+                }
                 if(now-start>std::chrono::seconds(40+testFrames/4))throw std::runtime_error("No stereo frames within 40 seconds.");
             }
         }else{
@@ -515,7 +565,8 @@ static int run(const vector<std::wstring>&args){
             }
             game.dirty=false;
         }
-        audio.submit(game,paused||suspended,dt);
+        {rift::sdk::Span audioTime(rift::sdk::Stage::audio);audio.submit(game,paused||suspended,dt);}
+        if(r.timing.profile&&vr&&vr->frames>beforeFrame)cpu.end(beforeFrame);
         if(smoke && now-start>std::chrono::seconds(4))break;
     }
     if(vr){
@@ -550,8 +601,18 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     root=executableDir/"games"/"black-tide";
     int argc=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&argc);
     vector<std::wstring> args(argv+1,argv+argc);LocalFree(argv);
+    if(!args.empty()&&(args[0]==L"sdk"||args[0]==L"test")){
+        int status=blacktide::query(args);rift::jobs().shutdown();CoUninitialize();return status;
+    }
+    std::optional<blacktide::Launch> launch;
+    try{launch.emplace(args);}
+    catch(const std::exception& e){
+        std::ofstream("Riftline.log")<<"ERROR: "<<e.what()<<'\n';
+        CoUninitialize();return 2;
+    }
 #ifndef RIFT_NATIVE12
-    if(std::find(args.begin(),args.end(),L"--dx12")!=args.end()&&
+    if((std::find(args.begin(),args.end(),L"--dx12")!=args.end()||
+        launch->settings.requested.upscaler=="dlss-quality")&&
        std::find(args.begin(),args.end(),L"--bridge")==args.end()){
         auto path=executableDir/"Riftline12.dll";
         if(auto module=LoadLibraryExW(path.c_str(),nullptr,LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR|LOAD_LIBRARY_SEARCH_DEFAULT_DIRS)){
@@ -568,7 +629,7 @@ int WINAPI wWinMain(HINSTANCE,HINSTANCE,PWSTR,int){
     for(auto &s:args)if(s==L"--xr-test"||s==L"--score-preview"||s==L"--self-test"||s==L"--inspect"||s==L"--capture"||s==L"--window-test")automation=true;
     trace.open((automation?fs::current_path():executableDir)/"Riftline.log");
     int code=1;
-    try{code=run(args);}
+    try{code=run(args,*launch);}
     catch(std::exception&e){
         trace<<"ERROR: "<<e.what()<<std::endl;
         if(!automation)MessageBoxA(nullptr,e.what(),"Riftline",MB_ICONERROR);

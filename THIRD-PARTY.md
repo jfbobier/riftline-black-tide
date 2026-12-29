@@ -4,6 +4,10 @@ See [CREDITS.md](CREDITS.md) for the source models and animation, original sound
 
 Riftline's game and engine source, HLSL, original geometry, procedural materials, type, audio synthesis and launch scripts are under the [MIT license](LICENSE). The Windows executable was compiled with MSVC and the Windows SDK. The following components have their own terms.
 
+## Optional NVIDIA DLSS
+
+The public [Streamline headers](engine/vendor/streamline) are from [NVIDIA Streamline 2.14.16](https://github.com/NVIDIA-RTX/Streamline/tree/625db07d4bca5abc67d781c42af7e7fb0761f1b6/include) with whitespace normalized. See the [MIT notice](engine/vendor/streamline/LICENSE.txt). The optional DLSS runtime is a separate download under [NVIDIA's terms](https://github.com/NVIDIA/DLSS/blob/main/LICENSE.txt). See [setup and testing](engine/DLSS.md).
+
 ## Radiance
 
 Riftline uses the fitted coefficients from [selfshadow/ltc_code](https://github.com/selfshadow/ltc_code) for rectangular lights. Credit goes to Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt for [Real-Time Polygonal-Light Shading with Linearly Transformed Cosines](https://eheitzresearch.wordpress.com/415-2/), ACM Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
